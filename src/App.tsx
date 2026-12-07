@@ -4,11 +4,8 @@ import {
   Check,
   Crown,
   FileText,
-  RotateCcw,
   Search,
   X,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import {
   ALL_VARIANTS_ORDER,
@@ -27,10 +24,12 @@ import {
   migrateProgressMap,
   migrateTabKey,
   migrateVariantFilter,
+  migrateViewSize,
   setVariantProgress,
   type CollectionState,
   type ProgressMap,
   type StatusFilter,
+  type ViewSize,
 } from './utils/trackerLogic';
 import { MatrixTable } from './components/MatrixTable';
 import { HorizontalVariantView } from './components/HorizontalVariantView';
@@ -42,13 +41,19 @@ import { CaptureModal, type CaptureScope } from './components/CaptureModal';
 const STORAGE_KEYS = {
   progress: 'fortnite_spirits_progress',
   tab: 'fortnite_spirits_tab',
-  zoom: 'fortnite_spirits_zoom',
+  viewSize: 'fortnite_spirits_view_size',
   seasonFilter: 'fortnite_spirits_season_filter',
   variant: 'fortnite_spirits_variant',
   rarity: 'fortnite_spirits_rarity',
   status: 'fortnite_spirits_status',
   captureScope: 'fortnite_spirits_capture_scope',
 };
+
+const VIEW_SIZE_OPTIONS: { id: ViewSize; label: string }[] = [
+  { id: 'compact', label: 'Compact' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'large', label: 'Large' },
+];
 
 function readInitialProgress(): ProgressMap {
   try {
@@ -57,12 +62,6 @@ function readInitialProgress(): ProgressMap {
   } catch {
     return {};
   }
-}
-
-function readInitialZoom(): number {
-  const parsed = parseFloat(localStorage.getItem(STORAGE_KEYS.zoom) ?? '1');
-  if (!Number.isFinite(parsed)) return 1.0;
-  return Math.min(Math.max(0.7, Math.round(parsed * 10) / 10), 1.4);
 }
 
 function readInitialSeasonFilter(): 'all' | SeasonKey {
@@ -105,7 +104,9 @@ export default function App() {
     return t === 'Garden' ? 'IS1' : t;
   });
   const [progress, setProgress] = useState<ProgressMap>(readInitialProgress);
-  const [zoom, setZoom] = useState<number>(readInitialZoom);
+  const [viewSize, setViewSize] = useState<ViewSize>(() =>
+    migrateViewSize(localStorage.getItem(STORAGE_KEYS.viewSize)),
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [seasonFilter, setSeasonFilter] = useState<'all' | SeasonKey>(readInitialSeasonFilter);
   const [variantFilter, setVariantFilter] = useState<string>(() =>
@@ -137,8 +138,8 @@ export default function App() {
   }, [currentTab]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.zoom, String(zoom));
-  }, [zoom]);
+    localStorage.setItem(STORAGE_KEYS.viewSize, viewSize);
+  }, [viewSize]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.seasonFilter, seasonFilter);
@@ -199,19 +200,6 @@ export default function App() {
       setLastSeasonTab(tab);
     }
     setSearchQuery('');
-  };
-
-  const handleSeasonFilterChange = (val: 'all' | SeasonKey) => {
-    if (currentTab === 'Garden') {
-      setSeasonFilter(val);
-    } else if (val === 'all') {
-      setSeasonFilter('all');
-      setCurrentTab('Garden');
-    } else {
-      setSeasonFilter(val);
-      setLastSeasonTab(val);
-      setCurrentTab(val);
-    }
   };
 
   const handleToggleVariant = (spiritId: string, variantName: string) => {
@@ -303,7 +291,6 @@ export default function App() {
 
         {/* Actions Bar */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {/* Take Capture (opens Discord Image Capture Studio with Custom/All/Missing/Copy) */}
           <button
             type="button"
             onClick={() => setCaptureModalOpen(true)}
@@ -313,7 +300,6 @@ export default function App() {
             Take Capture
           </button>
 
-          {/* Discord Text Export Button */}
           <button
             type="button"
             onClick={() => setDiscordModalOpen(true)}
@@ -323,35 +309,27 @@ export default function App() {
             Discord Text
           </button>
 
-          {/* Safe Zoom Controls (70% - 140% using CSS layout zoom) */}
-          <div className="flex items-center gap-1 bg-black/35 border border-[var(--border-color)] px-2 py-1 rounded-lg">
-            <button
-              type="button"
-              aria-label="Zoom Out"
-              onClick={() => setZoom((z) => Math.max(0.7, Math.round((z - 0.1) * 10) / 10))}
-              className="p-1.5 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <span className="font-mono-tabular text-xs font-extrabold text-white min-w-[42px] text-center">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              aria-label="Zoom In"
-              onClick={() => setZoom((z) => Math.min(1.4, Math.round((z + 0.1) * 10) / 10))}
-              className="p-1.5 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Reset Zoom"
-              onClick={() => setZoom(1.0)}
-              className="p-1.5 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+          {/* View Size Density Toggle (Compact / Normal / Large) */}
+          <div
+            role="group"
+            aria-label="View size"
+            className="flex items-center gap-1 bg-black/35 border border-[var(--border-color)] p-1 rounded-lg"
+          >
+            {VIEW_SIZE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={viewSize === opt.id}
+                onClick={() => setViewSize(opt.id)}
+                className={`px-2.5 py-1 rounded text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  viewSize === opt.id
+                    ? 'bg-[var(--accent-color)] text-white shadow'
+                    : 'text-[var(--text-muted)] hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
           {/* Bulk Season Actions */}
@@ -436,7 +414,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* Filters Bar (includes Season Filter) */}
+        {/* Filters Bar (Season Filter ONLY visible inside Sprite Deck) */}
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[200px] w-full sm:w-auto">
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -450,18 +428,20 @@ export default function App() {
             />
           </div>
 
-          <select
-            aria-label="Filter by Season"
-            value={isDeck ? seasonFilter : currentTab}
-            onChange={(e) => handleSeasonFilterChange(e.target.value as 'all' | SeasonKey)}
-            className="flex-1 sm:flex-none px-3 py-2 sm:py-2.5 rounded-lg bg-black/30 border border-[var(--border-color)] text-xs sm:text-sm text-white outline-none cursor-pointer"
-          >
-            <option value="all">All Seasons</option>
-            <option value="CH7S3">CH7 S3</option>
-            <option value="CH7S4">CH7 S4</option>
-            <option value="CH7S5">CH7 S5</option>
-            <option value="IS1">∞ S1</option>
-          </select>
+          {isDeck && (
+            <select
+              aria-label="Filter by Season"
+              value={seasonFilter}
+              onChange={(e) => setSeasonFilter(e.target.value as 'all' | SeasonKey)}
+              className="flex-1 sm:flex-none px-3 py-2 sm:py-2.5 rounded-lg bg-black/30 border border-[var(--border-color)] text-xs sm:text-sm text-white outline-none cursor-pointer"
+            >
+              <option value="all">All Seasons</option>
+              <option value="CH7S3">CH7 S3</option>
+              <option value="CH7S4">CH7 S4</option>
+              <option value="CH7S5">CH7 S5</option>
+              <option value="IS1">∞ S1</option>
+            </select>
+          )}
 
           <select
             aria-label="Filter by Variant"
@@ -506,52 +486,53 @@ export default function App() {
 
         {/* Main Content Viewport */}
         <main className="rounded-xl bg-black/25 border border-[var(--border-color)] p-3 sm:p-5 overflow-x-auto">
-          <div style={{ zoom }}>
-            {currentTab === 'Garden' ? (
-              <SpriteDeck
-                spirits={activeSpirits}
-                progress={progress}
-                searchQuery={searchQuery}
-                seasonFilter={seasonFilter}
-                variantFilter={variantFilter}
-                rarityFilter={rarityFilter}
-                statusFilter={statusFilter}
-                onOpenModal={(spirit, variantName) =>
-                  setModalSelection({ spirit, variantName })
-                }
-                onResetFilters={handleResetFilters}
-              />
-            ) : activeHorizontalVariant ? (
-              <HorizontalVariantView
-                variantName={activeHorizontalVariant}
-                spirits={activeSpirits}
-                progress={progress}
-                searchQuery={searchQuery}
-                rarityFilter={rarityFilter}
-                statusFilter={statusFilter}
-                onToggleVariant={handleToggleVariant}
-                onClearVariantFilter={() => {
-                  setVariantFilter('all');
-                  setSearchQuery('');
-                }}
-              />
-            ) : (
-              <MatrixTable
-                season={currentTab}
-                spirits={activeSpirits}
-                progress={progress}
-                searchQuery={searchQuery}
-                rarityFilter={rarityFilter}
-                statusFilter={statusFilter}
-                onToggleVariant={handleToggleVariant}
-                onSetSpiritState={handleSetSpiritState}
-                onSelectHeaderVariant={(vName) =>
-                  setVariantFilter((prev) => (prev === vName ? 'all' : vName))
-                }
-                onResetFilters={handleResetFilters}
-              />
-            )}
-          </div>
+          {currentTab === 'Garden' ? (
+            <SpriteDeck
+              spirits={activeSpirits}
+              progress={progress}
+              searchQuery={searchQuery}
+              seasonFilter={seasonFilter}
+              variantFilter={variantFilter}
+              rarityFilter={rarityFilter}
+              statusFilter={statusFilter}
+              viewSize={viewSize}
+              onOpenModal={(spirit, variantName) =>
+                setModalSelection({ spirit, variantName })
+              }
+              onResetFilters={handleResetFilters}
+            />
+          ) : activeHorizontalVariant ? (
+            <HorizontalVariantView
+              variantName={activeHorizontalVariant}
+              spirits={activeSpirits}
+              progress={progress}
+              searchQuery={searchQuery}
+              rarityFilter={rarityFilter}
+              statusFilter={statusFilter}
+              viewSize={viewSize}
+              onToggleVariant={handleToggleVariant}
+              onClearVariantFilter={() => {
+                setVariantFilter('all');
+                setSearchQuery('');
+              }}
+            />
+          ) : (
+            <MatrixTable
+              season={currentTab}
+              spirits={activeSpirits}
+              progress={progress}
+              searchQuery={searchQuery}
+              rarityFilter={rarityFilter}
+              statusFilter={statusFilter}
+              viewSize={viewSize}
+              onToggleVariant={handleToggleVariant}
+              onSetSpiritState={handleSetSpiritState}
+              onSelectHeaderVariant={(vName) =>
+                setVariantFilter((prev) => (prev === vName ? 'all' : vName))
+              }
+              onResetFilters={handleResetFilters}
+            />
+          )}
         </main>
       </div>
 

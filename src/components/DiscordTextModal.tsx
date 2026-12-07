@@ -21,6 +21,24 @@ interface DiscordTextModalProps {
   onClose: () => void;
 }
 
+function getAllActiveKeysForSeason(season: SeasonKey): string[] {
+  const keys: string[] = [];
+  for (const s of SPIRITS_BY_SEASON[season]) {
+    for (const v of getActiveVariantsForSpirit(s)) {
+      keys.push(`${s.id}_${v}`);
+    }
+  }
+  return keys;
+}
+
+function getShortChipName(vName: string): string {
+  if (vName === 'Out of Time (Event)') return 'Event';
+  if (vName === 'Cheat Master') return 'Cheat';
+  if (vName === 'Bounty Hunter') return 'Bounty';
+  if (vName === 'Trick or Treat') return 'Trick';
+  return vName;
+}
+
 export function DiscordTextModal({
   isOpen,
   season,
@@ -32,15 +50,17 @@ export function DiscordTextModal({
 
   const [scope, setScope] = useState<DiscordScope>('all');
   const [format, setFormat] = useState<DiscordFormat>('discord-safe');
-  const [customSelectedIds, setCustomSelectedIds] = useState<string[]>(() =>
-    seasonSpirits.map((s) => s.id),
+  const [customSelectedKeys, setCustomSelectedKeys] = useState<string[]>(() =>
+    getAllActiveKeysForSeason(season),
   );
   const [copiedIdx, setCopiedIdx] = useState<number | 'all' | null>(null);
 
+  const allSeasonKeys = useMemo(() => getAllActiveKeysForSeason(season), [season]);
+
   useEffect(() => {
-    setCustomSelectedIds(seasonSpirits.map((s) => s.id));
+    setCustomSelectedKeys(getAllActiveKeysForSeason(season));
     setCopiedIdx(null);
-  }, [season, seasonSpirits]);
+  }, [season]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -58,65 +78,42 @@ export function DiscordTextModal({
         scope,
         format,
         progress,
-        customSelectedIds,
+        customSelectedKeys,
       }),
-    [season, scope, format, progress, customSelectedIds],
+    [season, scope, format, progress, customSelectedKeys],
   );
 
   if (!isOpen) return null;
 
-  const toggleCustomId = (id: string) => {
-    setCustomSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+  const toggleVariantKey = (key: string) => {
+    setCustomSelectedKeys((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
     );
   };
 
-  const selectMissingOnly = () => {
-    setCustomSelectedIds(
-      seasonSpirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some(
-            (v) => getSpiritState(progress, s.id, v) === 'none',
-          ),
-        )
-        .map((s) => s.id),
-    );
+  const toggleWholeSpirit = (spiritId: string, activeVariants: string[]) => {
+    const spiritKeys = activeVariants.map((v) => `${spiritId}_${v}`);
+    const allChecked = spiritKeys.every((k) => customSelectedKeys.includes(k));
+    setCustomSelectedKeys((prev) => {
+      if (allChecked) {
+        return prev.filter((k) => !spiritKeys.includes(k));
+      }
+      const next = new Set(prev);
+      spiritKeys.forEach((k) => next.add(k));
+      return Array.from(next);
+    });
   };
 
-  const selectOwnedOnly = () => {
-    setCustomSelectedIds(
-      seasonSpirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some(
-            (v) => getSpiritState(progress, s.id, v) !== 'none',
-          ),
-        )
-        .map((s) => s.id),
-    );
-  };
-
-  const selectMasteredOnly = () => {
-    setCustomSelectedIds(
-      seasonSpirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some(
-            (v) => getSpiritState(progress, s.id, v) === 'mastered',
-          ),
-        )
-        .map((s) => s.id),
-    );
-  };
-
-  const selectNotMasteredOnly = () => {
-    setCustomSelectedIds(
-      seasonSpirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some(
-            (v) => getSpiritState(progress, s.id, v) === 'owned',
-          ),
-        )
-        .map((s) => s.id),
-    );
+  const selectByMatcher = (matcher: (spiritId: string, vName: string) => boolean) => {
+    const next: string[] = [];
+    for (const s of seasonSpirits) {
+      for (const v of getActiveVariantsForSpirit(s)) {
+        if (matcher(s.id, v)) {
+          next.push(`${s.id}_${v}`);
+        }
+      }
+    }
+    setCustomSelectedKeys(next);
   };
 
   const handleCopy = async (text: string, target: number | 'all') => {
@@ -154,11 +151,11 @@ export function DiscordTextModal({
       aria-modal="true"
       aria-labelledby="discord-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-enter w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--panel-bg)] border border-[var(--border-color)] shadow-2xl p-5 sm:p-6 flex flex-col gap-5"
+        className="animate-modal-enter w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--panel-bg)] border border-[var(--border-color)] shadow-2xl p-4 sm:p-6 flex flex-col gap-5"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
@@ -185,7 +182,6 @@ export function DiscordTextModal({
 
         {/* Scope & Format Controls */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* 2 Scope Filters: All / Custom */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Filter Scope
@@ -213,7 +209,6 @@ export function DiscordTextModal({
             </div>
           </div>
 
-          {/* 2 Formats: Discord Safe (HAVE/NEED) vs Checklist Grid */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Output Format
@@ -263,78 +258,129 @@ export function DiscordTextModal({
           </span>
         </div>
 
-        {/* Custom Spirit Selector */}
+        {/* Custom Spirit & Per-Variant Selector */}
         {scope === 'custom' && (
           <div className="flex flex-col gap-2.5 rounded-xl bg-black/25 border border-[var(--border-color)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-200">
-                Select Spirits ({customSelectedIds.length}/{seasonSpirits.length})
+                Select Spirits or Specific Variants ({customSelectedKeys.length}/{allSeasonKeys.length})
               </span>
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={selectMissingOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'none')
+                  }
                   className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold cursor-pointer"
                 >
                   Missing Only
                 </button>
                 <button
                   type="button"
-                  onClick={selectOwnedOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) !== 'none')
+                  }
                   className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold cursor-pointer"
                 >
                   Owned Only
                 </button>
                 <button
                   type="button"
-                  onClick={selectMasteredOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'mastered')
+                  }
                   className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold cursor-pointer"
                 >
                   Mastered
                 </button>
                 <button
                   type="button"
-                  onClick={selectNotMasteredOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'owned')
+                  }
                   className="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[11px] font-bold cursor-pointer"
                 >
                   Not Mastered
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCustomSelectedIds(seasonSpirits.map((s) => s.id))}
+                  onClick={() => setCustomSelectedKeys(allSeasonKeys)}
                   className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer"
                 >
                   All
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCustomSelectedIds([])}
+                  onClick={() => setCustomSelectedKeys([])}
                   className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[11px] font-bold cursor-pointer"
                 >
                   Clear
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto pr-1">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
               {seasonSpirits.map((spirit) => {
-                const checked = customSelectedIds.includes(spirit.id);
+                const activeVariants = getActiveVariantsForSpirit(spirit);
+                const selectedCount = activeVariants.filter((v) =>
+                  customSelectedKeys.includes(`${spirit.id}_${v}`),
+                ).length;
+                const allSelected = selectedCount === activeVariants.length && activeVariants.length > 0;
+
                 return (
-                  <label
+                  <div
                     key={spirit.id}
-                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
-                      checked
-                        ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white'
-                        : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                    className={`rounded-xl p-2.5 border transition-colors flex flex-col gap-2 ${
+                      selectedCount > 0
+                        ? 'bg-[var(--accent-color)]/12 border-[var(--accent-color)]/60'
+                        : 'bg-black/25 border-white/10'
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleCustomId(spirit.id)}
-                      className="accent-[var(--accent-color)]"
-                    />
-                    <span className="truncate">{spirit.name}</span>
-                  </label>
+                    <button
+                      type="button"
+                      onClick={() => toggleWholeSpirit(spirit.id, activeVariants)}
+                      className="flex items-center justify-between gap-2 text-left cursor-pointer w-full"
+                    >
+                      <span className="text-xs font-bold text-white truncate">
+                        <span className="font-mono-tabular text-[11px] text-slate-400 mr-1">
+                          {spirit.num}
+                        </span>
+                        {spirit.name}
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono-tabular px-1.5 py-0.5 rounded font-bold ${
+                          allSelected
+                            ? 'bg-[var(--accent-color)] text-white'
+                            : selectedCount > 0
+                              ? 'bg-white/15 text-white'
+                              : 'bg-white/5 text-slate-400'
+                        }`}
+                      >
+                        {selectedCount}/{activeVariants.length}
+                      </span>
+                    </button>
+                    <div className="flex flex-wrap gap-1">
+                      {activeVariants.map((vName) => {
+                        const key = `${spirit.id}_${vName}`;
+                        const checked = customSelectedKeys.includes(key);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={checked}
+                            onClick={() => toggleVariantKey(key)}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                              checked
+                                ? 'bg-white text-slate-950 border-white'
+                                : 'bg-black/35 text-slate-400 border-white/10 hover:text-white'
+                            }`}
+                          >
+                            {getShortChipName(vName)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>

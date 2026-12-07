@@ -13,6 +13,7 @@ import {
   type CollectionState,
   type ProgressMap,
   type StatusFilter,
+  type ViewSize,
 } from '../utils/trackerLogic';
 import { SpriteArt } from './SpriteArt';
 
@@ -23,6 +24,8 @@ interface MatrixTableProps {
   searchQuery: string;
   rarityFilter: string;
   statusFilter: StatusFilter;
+  viewSize?: ViewSize;
+  customSelectedKeys?: string[] | null;
   customSpiritIds?: string[] | null;
   readOnly?: boolean;
   onToggleVariant: (spiritId: string, variantName: string) => void;
@@ -53,6 +56,39 @@ export function getVariantBadgeClass(vName: string): string {
   return map[vName] ?? 'badge-normal';
 }
 
+const TABLE_DENSITY: Record<
+  ViewSize,
+  {
+    nameColWidth: string;
+    slotMinWidth: string;
+    slotHeight: string;
+    spriteSize: string;
+    fallbackSize: 'sm' | 'md' | 'lg';
+  }
+> = {
+  compact: {
+    nameColWidth: 'minmax(160px, 200px)',
+    slotMinWidth: '72px',
+    slotHeight: 'h-[76px] sm:h-[86px]',
+    spriteSize: 'w-12 h-12 sm:w-14 sm:h-14 shrink-0',
+    fallbackSize: 'sm',
+  },
+  normal: {
+    nameColWidth: 'minmax(185px, 230px)',
+    slotMinWidth: '88px',
+    slotHeight: 'h-[92px] sm:h-[110px]',
+    spriteSize: 'w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] shrink-0',
+    fallbackSize: 'sm',
+  },
+  large: {
+    nameColWidth: 'minmax(205px, 255px)',
+    slotMinWidth: '112px',
+    slotHeight: 'h-[118px] sm:h-[136px]',
+    spriteSize: 'w-[82px] h-[82px] sm:w-[96px] sm:h-[96px] shrink-0',
+    fallbackSize: 'md',
+  },
+};
+
 export function MatrixTable({
   season,
   spirits,
@@ -60,6 +96,8 @@ export function MatrixTable({
   searchQuery,
   rarityFilter,
   statusFilter,
+  viewSize = 'normal',
+  customSelectedKeys = null,
   customSpiritIds = null,
   readOnly = false,
   onToggleVariant,
@@ -69,6 +107,7 @@ export function MatrixTable({
 }: MatrixTableProps) {
   const seasonVariants = SEASON_VARIANTS[season];
   const query = searchQuery.toLowerCase().trim();
+  const density = TABLE_DENSITY[viewSize];
 
   const matchingVariantCols = query
     ? seasonVariants.filter((vName) => variantMatchesTextQuery(vName, query))
@@ -80,6 +119,14 @@ export function MatrixTable({
     Boolean(query) && !anySpiritMatchesByName && matchingVariantCols.length > 0;
 
   const baseVariants = restrictColumnsByQuery ? matchingVariantCols : seasonVariants;
+
+  const isSlotIncluded = (spirit: Spirit, vName: string) => {
+    if (!isVariantActive(spirit, vName)) return false;
+    if (customSelectedKeys && !customSelectedKeys.includes(`${spirit.id}_${vName}`)) {
+      return false;
+    }
+    return doesStatusMatchFilter(getSpiritState(progress, spirit.id, vName), statusFilter);
+  };
 
   const filteredSpirits = spirits.filter((spirit) => {
     if (customSpiritIds && !customSpiritIds.includes(spirit.id)) {
@@ -97,26 +144,18 @@ export function MatrixTable({
       if (!spiritMatch && !variantMatch) return false;
     }
 
-    if (statusFilter !== 'all') {
-      const hasMatch = baseVariants.some((vName) => {
-        if (!isVariantActive(spirit, vName)) return false;
-        return doesStatusMatchFilter(getSpiritState(progress, spirit.id, vName), statusFilter);
-      });
-      if (!hasMatch) return false;
+    if (statusFilter !== 'all' || customSelectedKeys !== null) {
+      return baseVariants.some((vName) => isSlotIncluded(spirit, vName));
     }
 
     return true;
   });
 
   const visibleVariants =
-    statusFilter === 'all'
+    statusFilter === 'all' && customSelectedKeys === null
       ? baseVariants
       : baseVariants.filter((vName) =>
-          filteredSpirits.some((spirit) => {
-            if (!isVariantActive(spirit, vName)) return false;
-            const state = getSpiritState(progress, spirit.id, vName);
-            return doesStatusMatchFilter(state, statusFilter);
-          }),
+          filteredSpirits.some((spirit) => isSlotIncluded(spirit, vName)),
         );
 
   if (filteredSpirits.length === 0 || visibleVariants.length === 0) {
@@ -145,7 +184,7 @@ export function MatrixTable({
     <div
       className="grid gap-2.5 sm:gap-3 items-center min-w-max"
       style={{
-        gridTemplateColumns: `minmax(185px, 230px) repeat(${visibleVariants.length}, minmax(88px, 1fr))`,
+        gridTemplateColumns: `${density.nameColWidth} repeat(${visibleVariants.length}, minmax(${density.slotMinWidth}, 1fr))`,
       }}
     >
       {/* Header Row */}
@@ -228,24 +267,24 @@ export function MatrixTable({
                 <div
                   key={`${spirit.id}-${vName}`}
                   aria-hidden="true"
-                  className="h-[92px] sm:h-[110px] rounded-xl bg-black/20 border border-dashed border-white/10 opacity-40"
+                  className={`${density.slotHeight} rounded-xl bg-black/20 border border-dashed border-white/10 opacity-40`}
                 />
               );
             }
 
-            const state = getSpiritState(progress, spirit.id, vName);
-            const matches = doesStatusMatchFilter(state, statusFilter);
+            const matches = isSlotIncluded(spirit, vName);
 
             if (!matches) {
               return (
                 <div
                   key={`${spirit.id}-${vName}`}
                   aria-hidden="true"
-                  className="h-[92px] sm:h-[110px] rounded-xl bg-transparent"
+                  className={`${density.slotHeight} rounded-xl bg-transparent`}
                 />
               );
             }
 
+            const state = getSpiritState(progress, spirit.id, vName);
             const stateStyles =
               state === 'mastered'
                 ? 'bg-amber-500/20 border-2 border-[#FFD700] shadow-[0_0_16px_rgba(255,215,0,0.38)]'
@@ -264,7 +303,7 @@ export function MatrixTable({
                 onClick={() => onToggleVariant(spirit.id, vName)}
                 aria-label={`${spirit.name} ${vName} (${stateLabel}) — click to cycle status`}
                 title={`${spirit.name} · ${vName} (${stateLabel})`}
-                className={`relative h-[92px] sm:h-[110px] rounded-xl flex flex-col items-center justify-center p-2 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer disabled:cursor-default disabled:hover:translate-y-0 select-none overflow-hidden ${stateStyles}`}
+                className={`relative ${density.slotHeight} rounded-xl flex flex-col items-center justify-center p-2 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer disabled:cursor-default disabled:hover:translate-y-0 select-none overflow-hidden ${stateStyles}`}
               >
                 {state === 'mastered' && (
                   <span
@@ -289,8 +328,8 @@ export function MatrixTable({
                   season={spirit.season}
                   variantName={vName}
                   rarity={spirit.rarity}
-                  className="w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] shrink-0"
-                  fallbackSize="sm"
+                  className={density.spriteSize}
+                  fallbackSize={density.fallbackSize}
                 />
               </button>
             );

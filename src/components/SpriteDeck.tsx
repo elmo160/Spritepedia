@@ -15,6 +15,7 @@ import {
   variantMatchesTextQuery,
   type ProgressMap,
   type StatusFilter,
+  type ViewSize,
 } from '../utils/trackerLogic';
 import { getVariantBadgeClass } from './MatrixTable';
 import { SpriteArt } from './SpriteArt';
@@ -27,6 +28,8 @@ interface SpriteDeckProps {
   variantFilter: string;
   rarityFilter: string;
   statusFilter: StatusFilter;
+  viewSize?: ViewSize;
+  customSelectedKeys?: string[] | null;
   customSpiritIds?: string[] | null;
   readOnly?: boolean;
   onOpenModal: (spirit: Spirit, variantName: string) => void;
@@ -66,6 +69,51 @@ const VARIANT_SLOT_COLORS: Record<string, { mid: string; edge: string }> = {
   Infinite: { mid: 'rgba(139, 92, 246, 0.48)', edge: 'rgba(76, 29, 149, 0.84)' },
 };
 
+const DENSITY_CLASSES: Record<
+  ViewSize,
+  {
+    cardGrid: string;
+    cardPadding: string;
+    innerVariantsGrid: string;
+    flatGrid: string;
+    tilePadding: string;
+    spriteSize: string;
+    fallbackSize: 'sm' | 'md' | 'lg';
+    titleSize: string;
+  }
+> = {
+  compact: {
+    cardGrid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5',
+    cardPadding: 'p-3 gap-2.5',
+    innerVariantsGrid: 'grid-cols-3 sm:grid-cols-4 gap-1.5',
+    flatGrid: 'grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 gap-2',
+    tilePadding: 'p-1.5',
+    spriteSize: 'w-11 h-11 sm:w-12 sm:h-12 shrink-0',
+    fallbackSize: 'sm',
+    titleSize: 'text-base sm:text-lg',
+  },
+  normal: {
+    cardGrid: 'grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6',
+    cardPadding: 'p-4 sm:p-5 gap-3.5 sm:gap-4',
+    innerVariantsGrid: 'grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3',
+    flatGrid: 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3',
+    tilePadding: 'p-2',
+    spriteSize: 'w-[64px] h-[64px] sm:w-[74px] sm:h-[74px] shrink-0',
+    fallbackSize: 'sm',
+    titleSize: 'text-lg sm:text-xl',
+  },
+  large: {
+    cardGrid: 'grid-cols-1 xl:grid-cols-2 gap-6',
+    cardPadding: 'p-5 sm:p-6 gap-4',
+    innerVariantsGrid: 'grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-3.5',
+    flatGrid: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4',
+    tilePadding: 'p-2.5',
+    spriteSize: 'w-[84px] h-[84px] sm:w-[96px] sm:h-[96px] shrink-0',
+    fallbackSize: 'md',
+    titleSize: 'text-xl sm:text-2xl',
+  },
+};
+
 function getCompactVariantTag(vName: string): string {
   if (vName === 'Out of Time (Event)') return 'Event';
   if (vName === 'Cheat Master') return 'Cheat';
@@ -86,12 +134,15 @@ export function SpriteDeck({
   variantFilter,
   rarityFilter,
   statusFilter,
+  viewSize = 'normal',
+  customSelectedKeys = null,
   customSpiritIds = null,
   readOnly = false,
   onOpenModal,
   onResetFilters,
 }: SpriteDeckProps) {
   const query = searchQuery.toLowerCase().trim();
+  const density = DENSITY_CLASSES[viewSize];
 
   const matchingEntries = spirits
     .map((spirit) => {
@@ -112,6 +163,9 @@ export function SpriteDeck({
       const matchesSpiritName = spiritMatchesTextQuery(spirit, query);
 
       const matchingVariants = activeSeasonVariants.filter((vName) => {
+        if (customSelectedKeys && !customSelectedKeys.includes(`${spirit.id}_${vName}`)) {
+          return false;
+        }
         if (variantFilter !== 'all' && vName.toLowerCase() !== variantFilter.toLowerCase()) {
           return false;
         }
@@ -146,8 +200,6 @@ export function SpriteDeck({
     );
   }
 
-  // Requirement 5: When searching or filtering by variant in Sprite Deck,
-  // render flat variant slots WITHOUT wrapping spirit containers to save space.
   const anySpiritMatchesName = query
     ? spirits.some((s) => spiritMatchesTextQuery(s, query))
     : false;
@@ -196,7 +248,6 @@ export function SpriteDeck({
           </span>
         </div>
 
-        {/* Fixed-ratio flex-1 box ensures consistent sprite scale on Desktop & Mobile */}
         <div className="w-full flex-1 min-h-0 flex items-center justify-center p-1">
           <SpriteArt
             spiritId={spirit.id}
@@ -205,8 +256,8 @@ export function SpriteDeck({
             season={spirit.season}
             variantName={vName}
             rarity={spirit.rarity}
-            className="w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] shrink-0"
-            fallbackSize="sm"
+            className={density.spriteSize}
+            fallbackSize={density.fallbackSize}
           />
         </div>
 
@@ -240,7 +291,7 @@ export function SpriteDeck({
           style={tintStyle}
           onClick={() => onOpenModal(spirit, vName)}
           aria-label={`Inspect ${spirit.name} ${vName} (${isMastered ? 'Mastered' : 'Owned'})`}
-          className={`relative aspect-square w-full rounded-2xl p-2 flex flex-col items-center justify-between transition-transform duration-150 overflow-hidden select-none ${bgClass} ${borderClass}`}
+          className={`relative aspect-square w-full rounded-2xl ${density.tilePadding} flex flex-col items-center justify-between transition-transform duration-150 overflow-hidden select-none ${bgClass} ${borderClass}`}
         >
           {slotInner}
         </button>
@@ -252,7 +303,7 @@ export function SpriteDeck({
         key={`${spirit.id}-${vName}`}
         style={tintStyle}
         aria-label={`${spirit.name} ${vName} (${isObtained ? (isMastered ? 'Mastered' : 'Owned') : 'Missing'})`}
-        className={`relative aspect-square w-full rounded-2xl p-2 flex flex-col items-center justify-between overflow-hidden select-none ${bgClass} ${borderClass} ${readOnly ? 'cursor-default' : ''}`}
+        className={`relative aspect-square w-full rounded-2xl ${density.tilePadding} flex flex-col items-center justify-between overflow-hidden select-none ${bgClass} ${borderClass} ${readOnly ? 'cursor-default' : ''}`}
       >
         {slotInner}
       </div>
@@ -264,22 +315,18 @@ export function SpriteDeck({
       matchingVariants.map((vName) => renderSlotTile(spirit, vName, true)),
     );
 
-    return (
-      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3">
-        {flatTiles}
-      </div>
-    );
+    return <div className={`grid ${density.flatGrid}`}>{flatTiles}</div>;
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+    <div data-view-size={viewSize} className={`grid ${density.cardGrid}`}>
       {matchingEntries.map(({ spirit, matchingVariants }) => {
         const rarityLower = spirit.rarity.toLowerCase();
 
         return (
           <article
             key={spirit.id}
-            className={`rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 sm:gap-4 garden-card-${rarityLower}`}
+            className={`rounded-2xl ${density.cardPadding} flex flex-col garden-card-${rarityLower}`}
           >
             {/* Card Header: Rarity dot + #Num + Spirit Name */}
             <div className="flex items-center justify-between gap-3">
@@ -288,7 +335,7 @@ export function SpriteDeck({
                   className={`w-3.5 h-3.5 rounded-full shrink-0 ${RARITY_DOT_STYLE[spirit.rarity]}`}
                   aria-hidden="true"
                 />
-                <h3 className="font-display font-extrabold text-lg sm:text-xl text-white truncate">
+                <h3 className={`font-display font-extrabold ${density.titleSize} text-white truncate`}>
                   <span className="font-mono-tabular text-sm sm:text-base font-bold text-slate-400 mr-2">
                     {spirit.num}
                   </span>
@@ -303,7 +350,7 @@ export function SpriteDeck({
             </div>
 
             {/* Variants Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className={`grid ${density.innerVariantsGrid}`}>
               {matchingVariants.map((vName) => renderSlotTile(spirit, vName, false))}
             </div>
           </article>

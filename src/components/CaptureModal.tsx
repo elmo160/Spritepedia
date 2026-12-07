@@ -4,6 +4,7 @@ import { Check, Copy, Crown, Download, X } from 'lucide-react';
 import { TABS, type SeasonKey, type Spirit, type TabKey } from '../data/spiritsData';
 import {
   calculateProgress,
+  doesStatusMatchFilter,
   getActiveVariantsForSpirit,
   getSpiritState,
   type ProgressMap,
@@ -38,6 +39,26 @@ const SCOPE_OPTIONS: { id: CaptureScope; label: string }[] = [
   { id: 'custom', label: 'Custom' },
 ];
 
+function getAllActiveKeysForSpirits(spirits: Spirit[]): string[] {
+  const keys: string[] = [];
+  for (const s of spirits) {
+    for (const v of getActiveVariantsForSpirit(s)) {
+      keys.push(`${s.id}_${v}`);
+    }
+  }
+  return keys;
+}
+
+function getShortChipName(vName: string): string {
+  if (vName === 'Normal') return 'Base';
+  if (vName === 'Out of Time (Event)') return 'Event';
+  if (vName === 'Cheat Master') return 'Cheat';
+  if (vName === 'Bounty Hunter') return 'Bounty';
+  if (vName === 'Trick or Treat') return 'Trick';
+  if (vName === 'Holofoil') return 'Holo';
+  return vName;
+}
+
 export function CaptureModal({
   isOpen,
   currentTab,
@@ -54,19 +75,21 @@ export function CaptureModal({
   const [scope, setScope] = useState<CaptureScope>(initialScope);
   const [layout, setLayout] = useState<CaptureLayout>('compact');
   const [showSummary, setShowSummary] = useState(true);
-  const [customSelectedIds, setCustomSelectedIds] = useState<string[]>(() =>
-    spirits.map((s) => s.id),
+  const [customSelectedKeys, setCustomSelectedKeys] = useState<string[]>(() =>
+    getAllActiveKeysForSpirits(spirits),
   );
   const [isCapturing, setIsCapturing] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'fallback'>('idle');
   const captureBoardRef = useRef<HTMLDivElement>(null);
+
+  const allTabKeys = useMemo(() => getAllActiveKeysForSpirits(spirits), [spirits]);
 
   useEffect(() => {
     setScope(initialScope);
   }, [initialScope]);
 
   useEffect(() => {
-    setCustomSelectedIds(spirits.map((s) => s.id));
+    setCustomSelectedKeys(getAllActiveKeysForSpirits(spirits));
     setCopyStatus('idle');
   }, [currentTab, spirits]);
 
@@ -81,33 +104,29 @@ export function CaptureModal({
 
   const tabMeta = TABS.find((t) => t.key === currentTab);
   const statusForFilter: StatusFilter = scope === 'custom' ? 'all' : scope;
-  const customFilterIds = scope === 'custom' ? customSelectedIds : null;
+  const customFilterKeys = scope === 'custom' ? customSelectedKeys : null;
 
-  const filteredCompactSpirits = useMemo(() => {
-    return spirits.filter((spirit) => {
-      if (customFilterIds && !customFilterIds.includes(spirit.id)) return false;
-      if (isDeck && seasonFilter !== 'all' && spirit.season !== seasonFilter) return false;
-      if (rarityFilter !== 'all' && spirit.rarity.toLowerCase() !== rarityFilter.toLowerCase()) {
-        return false;
-      }
-      const activeVariants = getActiveVariantsForSpirit(spirit).filter((v) => {
-        if (variantFilter !== 'all' && v.toLowerCase() !== variantFilter.toLowerCase()) {
-          return false;
+  const filteredCompactEntries = useMemo(() => {
+    return spirits
+      .map((spirit) => {
+        if (isDeck && seasonFilter !== 'all' && spirit.season !== seasonFilter) return null;
+        if (rarityFilter !== 'all' && spirit.rarity.toLowerCase() !== rarityFilter.toLowerCase()) {
+          return null;
         }
-        return true;
-      });
-      if (activeVariants.length === 0) return false;
-      if (statusForFilter === 'all') return true;
-      return activeVariants.some((v) => {
-        const state = getSpiritState(progress, spirit.id, v);
-        if (statusForFilter === 'owned') return state === 'owned' || state === 'mastered';
-        if (statusForFilter === 'mastered') return state === 'mastered';
-        if (statusForFilter === 'none') return state === 'none';
-        if (statusForFilter === 'not-mastered') return state === 'owned';
-        return true;
-      });
-    });
-  }, [spirits, customFilterIds, isDeck, seasonFilter, rarityFilter, variantFilter, statusForFilter, progress]);
+        const variants = getActiveVariantsForSpirit(spirit).filter((v) => {
+          if (customFilterKeys && !customFilterKeys.includes(`${spirit.id}_${v}`)) {
+            return false;
+          }
+          if (variantFilter !== 'all' && v.toLowerCase() !== variantFilter.toLowerCase()) {
+            return false;
+          }
+          return doesStatusMatchFilter(getSpiritState(progress, spirit.id, v), statusForFilter);
+        });
+        if (variants.length === 0) return null;
+        return { spirit, variants };
+      })
+      .filter((entry): entry is { spirit: Spirit; variants: string[] } => entry !== null);
+  }, [spirits, customFilterKeys, isDeck, seasonFilter, rarityFilter, variantFilter, statusForFilter, progress]);
 
   const stats = useMemo(
     () => calculateProgress(spirits, progress),
@@ -121,52 +140,35 @@ export function CaptureModal({
     onChangeScope(next);
   };
 
-  const toggleCustomId = (id: string) => {
-    setCustomSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+  const toggleVariantKey = (key: string) => {
+    setCustomSelectedKeys((prev) =>
+      prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key],
     );
   };
 
-  const selectMissingOnly = () => {
-    setCustomSelectedIds(
-      spirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some((v) => getSpiritState(progress, s.id, v) === 'none'),
-        )
-        .map((s) => s.id),
-    );
+  const toggleWholeSpirit = (spiritId: string, activeVariants: string[]) => {
+    const spiritKeys = activeVariants.map((v) => `${spiritId}_${v}`);
+    const allChecked = spiritKeys.every((k) => customSelectedKeys.includes(k));
+    setCustomSelectedKeys((prev) => {
+      if (allChecked) {
+        return prev.filter((k) => !spiritKeys.includes(k));
+      }
+      const next = new Set(prev);
+      spiritKeys.forEach((k) => next.add(k));
+      return Array.from(next);
+    });
   };
 
-  const selectOwnedOnly = () => {
-    setCustomSelectedIds(
-      spirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some((v) => getSpiritState(progress, s.id, v) !== 'none'),
-        )
-        .map((s) => s.id),
-    );
-  };
-
-  const selectMasteredOnly = () => {
-    setCustomSelectedIds(
-      spirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some(
-            (v) => getSpiritState(progress, s.id, v) === 'mastered',
-          ),
-        )
-        .map((s) => s.id),
-    );
-  };
-
-  const selectNotMasteredOnly = () => {
-    setCustomSelectedIds(
-      spirits
-        .filter((s) =>
-          getActiveVariantsForSpirit(s).some((v) => getSpiritState(progress, s.id, v) === 'owned'),
-        )
-        .map((s) => s.id),
-    );
+  const selectByMatcher = (matcher: (spiritId: string, vName: string) => boolean) => {
+    const next: string[] = [];
+    for (const s of spirits) {
+      for (const v of getActiveVariantsForSpirit(s)) {
+        if (matcher(s.id, v)) {
+          next.push(`${s.id}_${v}`);
+        }
+      }
+    }
+    setCustomSelectedKeys(next);
   };
 
   const handleDownloadPng = async () => {
@@ -308,78 +310,130 @@ export function CaptureModal({
           </div>
         </div>
 
-        {/* Custom Spirit Picker */}
+        {/* Custom Spirit & Per-Variant Selector */}
         {scope === 'custom' && (
           <div className="flex flex-col gap-2.5 rounded-xl bg-black/25 border border-[var(--border-color)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-200">
-                Select Spirits for Image ({customSelectedIds.length}/{spirits.length})
+                Select Spirits or Specific Variants ({customSelectedKeys.length}/{allTabKeys.length})
               </span>
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={selectMissingOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'none')
+                  }
                   className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold cursor-pointer"
                 >
                   Missing Only
                 </button>
                 <button
                   type="button"
-                  onClick={selectOwnedOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) !== 'none')
+                  }
                   className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold cursor-pointer"
                 >
                   Owned Only
                 </button>
                 <button
                   type="button"
-                  onClick={selectMasteredOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'mastered')
+                  }
                   className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold cursor-pointer"
                 >
                   Mastered
                 </button>
                 <button
                   type="button"
-                  onClick={selectNotMasteredOnly}
+                  onClick={() =>
+                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'owned')
+                  }
                   className="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[11px] font-bold cursor-pointer"
                 >
                   Not Mastered
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCustomSelectedIds(spirits.map((s) => s.id))}
+                  onClick={() => setCustomSelectedKeys(allTabKeys)}
                   className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer"
                 >
                   All
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCustomSelectedIds([])}
+                  onClick={() => setCustomSelectedKeys([])}
                   className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[11px] font-bold cursor-pointer"
                 >
                   Clear
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5 max-h-36 overflow-y-auto pr-1">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-1">
               {spirits.map((spirit) => {
-                const checked = customSelectedIds.includes(spirit.id);
+                const activeVariants = getActiveVariantsForSpirit(spirit);
+                const selectedCount = activeVariants.filter((v) =>
+                  customSelectedKeys.includes(`${spirit.id}_${v}`),
+                ).length;
+                const allSelected =
+                  selectedCount === activeVariants.length && activeVariants.length > 0;
+
                 return (
-                  <label
+                  <div
                     key={spirit.id}
-                    className={`flex items-center gap-2 px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
-                      checked
-                        ? 'bg-[var(--accent-color)]/20 border-[var(--accent-color)] text-white'
-                        : 'bg-black/25 border-white/10 text-slate-400 hover:text-white'
+                    className={`rounded-xl p-2.5 border transition-colors flex flex-col gap-2 ${
+                      selectedCount > 0
+                        ? 'bg-[var(--accent-color)]/12 border-[var(--accent-color)]/60'
+                        : 'bg-black/25 border-white/10'
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleCustomId(spirit.id)}
-                      className="accent-[var(--accent-color)]"
-                    />
-                    <span className="truncate">{spirit.num} {spirit.name}</span>
-                  </label>
+                    <button
+                      type="button"
+                      onClick={() => toggleWholeSpirit(spirit.id, activeVariants)}
+                      className="flex items-center justify-between gap-2 text-left cursor-pointer w-full"
+                    >
+                      <span className="text-xs font-bold text-white truncate">
+                        <span className="font-mono-tabular text-[11px] text-slate-400 mr-1">
+                          {spirit.num}
+                        </span>
+                        {spirit.name}
+                      </span>
+                      <span
+                        className={`text-[10px] font-mono-tabular px-1.5 py-0.5 rounded font-bold ${
+                          allSelected
+                            ? 'bg-[var(--accent-color)] text-white'
+                            : selectedCount > 0
+                              ? 'bg-white/15 text-white'
+                              : 'bg-white/5 text-slate-400'
+                        }`}
+                      >
+                        {selectedCount}/{activeVariants.length}
+                      </span>
+                    </button>
+                    <div className="flex flex-wrap gap-1">
+                      {activeVariants.map((vName) => {
+                        const key = `${spirit.id}_${vName}`;
+                        const checked = customSelectedKeys.includes(key);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={checked}
+                            onClick={() => toggleVariantKey(key)}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                              checked
+                                ? 'bg-white text-slate-950 border-white'
+                                : 'bg-black/35 text-slate-400 border-white/10 hover:text-white'
+                            }`}
+                          >
+                            {getShortChipName(vName)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -426,7 +480,7 @@ export function CaptureModal({
                 variantFilter={variantFilter}
                 rarityFilter={rarityFilter}
                 statusFilter={statusForFilter}
-                customSpiritIds={customFilterIds}
+                customSelectedKeys={customFilterKeys}
                 readOnly
                 onOpenModal={() => {}}
                 onResetFilters={() => {}}
@@ -439,53 +493,38 @@ export function CaptureModal({
                 searchQuery=""
                 rarityFilter={rarityFilter}
                 statusFilter={statusForFilter}
-                customSpiritIds={customFilterIds}
+                customSelectedKeys={customFilterKeys}
                 readOnly
                 onToggleVariant={() => {}}
                 onSetSpiritState={() => {}}
                 onSelectHeaderVariant={() => {}}
                 onResetFilters={() => {}}
               />
-            ) : filteredCompactSpirits.length === 0 ? (
+            ) : filteredCompactEntries.length === 0 ? (
               <p className="py-10 text-center text-sm text-[var(--text-muted)]">
-                No spirits match this capture filter.
+                No spirits or variants match this capture filter.
               </p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {filteredCompactSpirits.map((spirit) => {
-                  const activeVariants = getActiveVariantsForSpirit(spirit).filter((v) => {
-                    if (variantFilter !== 'all' && v.toLowerCase() !== variantFilter.toLowerCase()) {
-                      return false;
-                    }
-                    if (statusForFilter === 'all') return true;
-                    const state = getSpiritState(progress, spirit.id, v);
-                    if (statusForFilter === 'owned') return state === 'owned' || state === 'mastered';
-                    if (statusForFilter === 'mastered') return state === 'mastered';
-                    if (statusForFilter === 'none') return state === 'none';
-                    if (statusForFilter === 'not-mastered') return state === 'owned';
-                    return true;
-                  });
+                {filteredCompactEntries.map(({ spirit, variants }) => {
+                  const rarityLower = spirit.rarity.toLowerCase();
 
                   return (
                     <div
                       key={spirit.id}
-                      className="rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] p-3 flex flex-col gap-2"
+                      data-testid={`compact-card-${spirit.id}`}
+                      className={`rounded-xl p-3 flex flex-col gap-2 garden-card-${rarityLower}`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="font-display font-bold text-xs text-white truncate">
-                          <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] mr-1">
+                          <span className="font-mono-tabular text-[11px] text-slate-300 mr-1">
                             {spirit.num}
                           </span>
                           {spirit.name}
                         </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase rarity-pill-${spirit.rarity.toLowerCase()}`}
-                        >
-                          {spirit.rarity}
-                        </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {activeVariants.map((v) => {
+                        {variants.map((v) => {
                           const state = getSpiritState(progress, spirit.id, v);
                           const pillStyle =
                             state === 'mastered'
@@ -497,8 +536,8 @@ export function CaptureModal({
                           return (
                             <div
                               key={v}
-                              className={`relative w-12 h-12 rounded-lg border flex items-center justify-center p-1 ${pillStyle}`}
-                              title={v}
+                              className={`relative w-14 rounded-lg border flex flex-col items-center justify-between p-1 gap-0.5 ${pillStyle}`}
+                              title={`${spirit.name} · ${v}`}
                             >
                               <SpriteArt
                                 spiritId={spirit.id}
@@ -510,6 +549,9 @@ export function CaptureModal({
                                 className="w-9 h-9 shrink-0"
                                 fallbackSize="sm"
                               />
+                              <span className="text-[8px] font-extrabold uppercase tracking-tight leading-none text-white/90 truncate max-w-full">
+                                {getShortChipName(v)}
+                              </span>
                               {state === 'mastered' && (
                                 <Crown className="w-3 h-3 text-amber-300 absolute top-0.5 right-0.5" />
                               )}

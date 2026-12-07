@@ -6,6 +6,7 @@ import {
   isVariantActive,
   type ProgressMap,
   type StatusFilter,
+  type ViewSize,
 } from '../utils/trackerLogic';
 import { getVariantBadgeClass } from './MatrixTable';
 import { SpriteArt } from './SpriteArt';
@@ -17,11 +18,38 @@ interface HorizontalVariantViewProps {
   searchQuery: string;
   rarityFilter: string;
   statusFilter: StatusFilter;
+  viewSize?: ViewSize;
+  customSelectedKeys?: string[] | null;
   customSpiritIds?: string[] | null;
   readOnly?: boolean;
   onToggleVariant: (spiritId: string, variantName: string) => void;
   onClearVariantFilter: () => void;
 }
+
+const HORIZONTAL_DENSITY: Record<
+  ViewSize,
+  {
+    grid: string;
+    spriteSize: string;
+    fallbackSize: 'sm' | 'md' | 'lg';
+  }
+> = {
+  compact: {
+    grid: 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5',
+    spriteSize: 'w-14 h-14 sm:w-16 sm:h-16 shrink-0',
+    fallbackSize: 'sm',
+  },
+  normal: {
+    grid: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5',
+    spriteSize: 'w-[78px] h-[78px] sm:w-[92px] sm:h-[92px] shrink-0',
+    fallbackSize: 'md',
+  },
+  large: {
+    grid: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4',
+    spriteSize: 'w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] shrink-0',
+    fallbackSize: 'lg',
+  },
+};
 
 export function HorizontalVariantView({
   variantName,
@@ -30,15 +58,21 @@ export function HorizontalVariantView({
   searchQuery,
   rarityFilter,
   statusFilter,
+  viewSize = 'normal',
+  customSelectedKeys = null,
   customSpiritIds = null,
   readOnly = false,
   onToggleVariant,
   onClearVariantFilter,
 }: HorizontalVariantViewProps) {
   const query = searchQuery.toLowerCase().trim();
+  const density = HORIZONTAL_DENSITY[viewSize];
 
   const matchingSpirits = spirits.filter((spirit) => {
     if (customSpiritIds && !customSpiritIds.includes(spirit.id)) return false;
+    if (customSelectedKeys && !customSelectedKeys.includes(`${spirit.id}_${variantName}`)) {
+      return false;
+    }
     if (!isVariantActive(spirit, variantName)) return false;
 
     const fullLabel = `${spirit.num} ${spirit.name}`.toLowerCase();
@@ -93,7 +127,7 @@ export function HorizontalVariantView({
           No active spirits available for <strong className="text-white">{variantName}</strong> with current filters.
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 py-2">
+        <div className={`grid ${density.grid} py-2`}>
           {matchingSpirits.map((spirit) => {
             const state = getSpiritState(progress, spirit.id, variantName);
             const stateStyles =
@@ -147,8 +181,8 @@ export function HorizontalVariantView({
                     season={spirit.season}
                     variantName={variantName}
                     rarity={spirit.rarity}
-                    className="w-[78px] h-[78px] sm:w-[92px] sm:h-[92px] shrink-0"
-                    fallbackSize="md"
+                    className={density.spriteSize}
+                    fallbackSize={density.fallbackSize}
                   />
                 </div>
 

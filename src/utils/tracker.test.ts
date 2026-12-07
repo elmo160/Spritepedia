@@ -13,6 +13,7 @@ import {
   isVariantActive,
   migrateProgressMap,
   migrateTabKey,
+  migrateViewSize,
   setVariantProgress,
   spiritMatchesTextQuery,
   variantMatchesTextQuery,
@@ -178,7 +179,7 @@ test('Discord export omits season in Safe mode, uses inline ``` with 11-line blo
   assert.ok(is1Grid.rawText.includes('👑'));
   assert.ok(is1Grid.rawText.includes('✅'));
 
-  // Custom mode filters precisely to selected spirits
+  // Custom mode filters precisely to selected per-variant keys
   const customGrid = generateDiscordText({
     season: 'IS1',
     scope: 'custom',
@@ -189,4 +190,43 @@ test('Discord export omits season in Safe mode, uses inline ``` with 11-line blo
   assert.equal(customGrid.blocks.length, 1);
   assert.equal(customGrid.spiritCount, 2);
   assert.equal(customGrid.maxLinesPerBlock, 3);
+
+  // Per-variant customSelectedKeys only includes exact chosen variants (e.g., water_Holofoil + fire_Quack)
+  const ch7s3Progress = {
+    water_Holofoil: 'owned' as const,
+    fire_Quack: 'mastered' as const,
+    water_Normal: 'owned' as const,
+  };
+  const perVariantSafe = generateDiscordText({
+    season: 'CH7S3',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: ch7s3Progress,
+    customSelectedKeys: ['water_Holofoil', 'fire_Quack'],
+  });
+  assert.equal(perVariantSafe.spiritCount, 2);
+  assert.ok(perVariantSafe.rawText.includes('Water (Holofoil)'));
+  assert.ok(perVariantSafe.rawText.includes('Fire (Quack*)'));
+  assert.equal(perVariantSafe.rawText.includes('Base'), false);
+
+  const perVariantGrid = generateDiscordText({
+    season: 'CH7S3',
+    scope: 'custom',
+    format: 'grid',
+    progress: ch7s3Progress,
+    customSelectedKeys: ['water_Holofoil', 'fire_Quack'],
+  });
+  assert.equal(perVariantGrid.spiritCount, 2);
+  assert.equal(perVariantGrid.maxLinesPerBlock, 3);
+  assert.ok(perVariantGrid.rawText.includes('QUACK'));
+  assert.ok(perVariantGrid.rawText.includes('HOLO'));
+  assert.equal(perVariantGrid.rawText.includes('BASE'), false);
+});
+
+test('migrateViewSize handles compact, normal, large, and fallback', () => {
+  assert.equal(migrateViewSize('compact'), 'compact');
+  assert.equal(migrateViewSize('normal'), 'normal');
+  assert.equal(migrateViewSize('large'), 'large');
+  assert.equal(migrateViewSize(null), 'normal');
+  assert.equal(migrateViewSize('invalid'), 'normal');
 });

@@ -22,6 +22,7 @@ export interface DiscordExportOptions {
   scope: DiscordScope;
   format: DiscordFormat;
   progress: ProgressMap;
+  customSelectedKeys?: string[];
   customSelectedIds?: string[];
 }
 
@@ -33,6 +34,11 @@ export interface DiscordExportResult {
   lineLimit: number;
   exceedsLimit: boolean;
   spiritCount: number;
+}
+
+interface SelectedSpiritVariants {
+  spirit: Spirit;
+  variants: string[];
 }
 
 function getShortVariantLabel(vName: string): string {
@@ -85,18 +91,17 @@ function packEntriesIntoLineBudget(
 }
 
 function formatDiscordSafe(
-  spirits: Spirit[],
+  entries: SelectedSpiritVariants[],
   progress: ProgressMap,
 ): DiscordExportResult {
   const haveEntries: string[] = [];
   const needEntries: string[] = [];
 
-  for (const spirit of spirits) {
-    const activeVariants = getActiveVariantsForSpirit(spirit);
+  for (const { spirit, variants } of entries) {
     const ownedLabels: string[] = [];
     const missingLabels: string[] = [];
 
-    for (const vName of activeVariants) {
+    for (const vName of variants) {
       const state = getSpiritState(progress, spirit.id, vName);
       const shortV = getShortVariantLabel(vName);
       if (state === 'mastered') {
@@ -119,7 +124,7 @@ function formatDiscordSafe(
   let lines: string[] = [];
 
   if (haveEntries.length === 0 && needEntries.length === 0) {
-    lines = ['No spirits selected.'];
+    lines = ['No variants selected.'];
   } else if (needEntries.length === 0) {
     const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, DISCORD_MAX_LINES - 1);
     lines = [...haveLines, 'NEED: None (Complete)'];
@@ -145,19 +150,19 @@ function formatDiscordSafe(
     maxLinesPerBlock: lines.length,
     lineLimit: DISCORD_MAX_LINES,
     exceedsLimit: lines.length > DISCORD_MAX_LINES,
-    spiritCount: spirits.length,
+    spiritCount: entries.length,
   };
 }
 
 function formatGridBlocks(
   season: SeasonKey,
-  spirits: Spirit[],
+  entries: SelectedSpiritVariants[],
   progress: ProgressMap,
 ): DiscordExportResult {
-  if (spirits.length === 0) {
+  if (entries.length === 0) {
     return {
-      blocks: ['No spirits selected.'],
-      rawText: 'No spirits selected.',
+      blocks: ['No variants selected.'],
+      rawText: 'No variants selected.',
       totalLines: 1,
       maxLinesPerBlock: 1,
       lineLimit: DISCORD_GRID_MAX_LINES,
@@ -167,12 +172,12 @@ function formatGridBlocks(
   }
 
   const seasonVariants = SEASON_VARIANTS[season];
-  // Order columns by prevalence so common variants sit left and rarer ones (Event) right
+  // Order columns by prevalence so common variants sit left and rarer ones right
   const presentVariants = seasonVariants
-    .filter((vName) => spirits.some((s) => getActiveVariantsForSpirit(s).includes(vName)))
+    .filter((vName) => entries.some((e) => e.variants.includes(vName)))
     .sort((a, b) => {
-      const countA = spirits.filter((s) => getActiveVariantsForSpirit(s).includes(a)).length;
-      const countB = spirits.filter((s) => getActiveVariantsForSpirit(s).includes(b)).length;
+      const countA = entries.filter((e) => e.variants.includes(a)).length;
+      const countB = entries.filter((e) => e.variants.includes(b)).length;
       return countB - countA;
     });
 
@@ -182,15 +187,22 @@ function formatGridBlocks(
 
   const maxNameLen = Math.max(
     6,
-    ...spirits.map((s) => s.name.length),
+    ...entries.map((e) => e.spirit.name.length),
   );
 
-  const rows = spirits.map((spirit) => {
-    const activeVariants = getActiveVariantsForSpirit(spirit);
-    const cells: string[] = [];
+  const rows = entries.map(({ spirit, variants }) => {
+    const lastPresentIdx = presentVariants.reduce(
+      (lastIdx, vName, idx) => (variants.includes(vName) ? idx : lastIdx),
+      -1,
+    );
 
-    for (const vName of presentVariants) {
-      if (!activeVariants.includes(vName)) continue;
+    const cells: string[] = [];
+    for (let idx = 0; idx <= lastPresentIdx; idx++) {
+      const vName = presentVariants[idx];
+      if (!variants.includes(vName)) {
+        cells.push('➖');
+        continue;
+      }
       const state = getSpiritState(progress, spirit.id, vName);
       if (state === 'mastered') cells.push('👑');
       else if (state === 'owned') cells.push('✅');
@@ -201,9 +213,7 @@ function formatGridBlocks(
     return `${paddedName} |${cells.join('|')}|`;
   });
 
-  // Inline ``` delimiters on line 1 (```BASE...) and last row (...|```) save 2 lines,
-  // letting 1 header + up to 10 spirit rows = 11 lines fit in a single Discord message.
-  const maxRowsPerChunk = DISCORD_GRID_MAX_LINES - 1; // 10 rows + 1 header = 11 lines
+  const maxRowsPerChunk = DISCORD_GRID_MAX_LINES - 1;
   const blocks: string[] = [];
 
   for (let i = 0; i < rows.length; i += maxRowsPerChunk) {
@@ -223,7 +233,7 @@ function formatGridBlocks(
     maxLinesPerBlock,
     lineLimit: DISCORD_GRID_MAX_LINES,
     exceedsLimit: totalLines > DISCORD_GRID_MAX_LINES,
-    spiritCount: spirits.length,
+    spiritCount: entries.length,
   };
 }
 
@@ -233,18 +243,37 @@ export function generateDiscordText(options: DiscordExportOptions): DiscordExpor
     scope,
     format,
     progress,
-    customSelectedIds = [],
+    customSelectedKeys,
+    customSelectedIds,
   } = options;
 
   const seasonSpirits = SPIRITS_BY_SEASON[season];
-  const selectedSpirits =
-    scope === 'custom'
-      ? seasonSpirits.filter((s) => customSelectedIds.includes(s.id))
-      : seasonSpirits;
+  const selectedEntries: SelectedSpiritVariants[] = [];
 
-  if (format === 'grid') {
-    return formatGridBlocks(season, selectedSpirits, progress);
+  for (const spirit of seasonSpirits) {
+    const active = getActiveVariantsForSpirit(spirit);
+    if (scope === 'all') {
+      if (active.length > 0) selectedEntries.push({ spirit, variants: active });
+      continue;
+    }
+
+    if (customSelectedKeys !== undefined) {
+      const picked = active.filter((vName) =>
+        customSelectedKeys.includes(`${spirit.id}_${vName}`),
+      );
+      if (picked.length > 0) {
+        selectedEntries.push({ spirit, variants: picked });
+      }
+    } else if (customSelectedIds !== undefined) {
+      if (customSelectedIds.includes(spirit.id) && active.length > 0) {
+        selectedEntries.push({ spirit, variants: active });
+      }
+    }
   }
 
-  return formatDiscordSafe(selectedSpirits, progress);
+  if (format === 'grid') {
+    return formatGridBlocks(season, selectedEntries, progress);
+  }
+
+  return formatDiscordSafe(selectedEntries, progress);
 }

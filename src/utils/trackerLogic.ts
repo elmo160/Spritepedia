@@ -9,7 +9,15 @@ import {
 
 export type CollectionState = 'none' | 'owned' | 'mastered';
 export type StatusFilter = 'all' | 'owned' | 'mastered' | 'none' | 'not-mastered';
+export type ViewSize = 'compact' | 'normal' | 'large';
 export type ProgressMap = Record<string, Exclude<CollectionState, 'none'>>;
+
+export function migrateViewSize(raw: string | null): ViewSize {
+  if (raw === 'compact' || raw === 'normal' || raw === 'large') {
+    return raw;
+  }
+  return 'normal';
+}
 
 const LEGACY_ID_MAP: Record<string, string> = {
   spooky: 'dash',

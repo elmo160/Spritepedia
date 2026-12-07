@@ -1,0 +1,35 @@
+,,,,
+,,,,
+,ID,Variante,,Desc. Variant
+,,,,
+,normal,Normal,,Standard Sprite Variant
+,,,,
+,gold,Gold,,Gain 3x bonus XP from eliminations
+,,,,
+,gummy,Gummy,,Gain 20% more Sprite Dust upon Extraction
+,,,,
+,galaxy,Galaxy,,Gain 30% more Ammo whenever picked up in the world
+,,,,
+,holo,Holofoil,,5% chance for your squad to find rare Sprite Variants from looting chests
+,,,,
+,gem,Gem,,Take 30% less Fall damage
+,,,,
+,cube,Cube,,"While in the Storm, gain the Overdrive Effect"
+,,,,
+,quack,Quack,,Gives 50% Sprite XP to all other Sprites in your inventory
+,,,,
+,cheat,Cheat Master,,Button mash! All inputs are correct when entering cheat codes found in the world.
+,,,,
+,hacker,Hacker,,Increases chances of spawning items from your Loot Hacks.
+,,,,
+,bounty,Bounty Hunter,,"Chance to find sprites when eliminating opponents. Only gains sprite XP from eliminations, unless sprite has special XP rules."
+,,,,
+,trick,Trick or Treat,,Chance to find candy when opening containers.
+,,,,
+,fortune,Fortune,,Reveals nearby Chests.
+,,,,
+,cursed,Cursed,,"Increases chance of rare Sprite variants, water damages you."
+,,,,
+,infinite,Infinite,,"While in Infinite POIs, passively gain Sprite Dust every few seconds."
+,,,,
+,out,Out of Time (Event),,"While in Infinite POIs, passively gain Sprite Dust every few seconds."

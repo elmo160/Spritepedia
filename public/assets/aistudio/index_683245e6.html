@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fortnite Spirits Tracker</title>
+  
+  <link rel="icon" type="image/webp" href="eye.webp">
+
+  <style>
+    :root {
+      --bg-color: #0F1017;
+      --panel-bg: #161824;
+      --card-bg: #181A26;
+      --border-color: #26293B;
+      --text-color: #F4F1DE;
+      --text-muted: #8E94B2;
+      
+      --accent-color: #E07A5F;
+      --accent-glow: rgba(224, 122, 95, 0.35);
+      --uncollected-color: rgba(239, 68, 68, 0.4);
+      --collected-color: #4E9F3D;
+      --mastered-color: #D4AF37;
+      --mastered-glow: rgba(212, 175, 55, 0.45);
+    }
+
+    body.theme-s3 {
+      --bg-color: #0C0A14;
+      --panel-bg: #151221;
+      --card-bg: #1D182B;
+      --accent-color: #E07A5F;
+      --accent-glow: rgba(224, 122, 95, 0.35);
+      --border-color: #35263A;
+    }
+
+    body.theme-s4 {
+      --bg-color: #0A0816;
+      --panel-bg: #110E24;
+      --card-bg: #191433;
+      --accent-color: #9D4EDD;
+      --accent-glow: rgba(157, 78, 221, 0.35);
+      --border-color: #311F54;
+    }
+
+    body.theme-s5 {
+      --bg-color: #060B14;
+      --panel-bg: #0D1527;
+      --card-bg: #142038;
+      --accent-color: #D4AF37;
+      --accent-glow: rgba(212, 175, 55, 0.35);
+      --border-color: #1E2D4A;
+    }
+
+    body.theme-is1 {
+      --bg-color: #090817;
+      --panel-bg: #110F29;
+      --card-bg: #18153B;
+      --accent-color: #7C3AED;
+      --accent-glow: rgba(124, 58, 237, 0.38);
+      --border-color: #2E2663;
+    }
+
+    body.theme-garden {
+      --bg-color: #06120E;
+      --panel-bg: #0B1C17;
+      --card-bg: #122922;
+      --accent-color: #10B981;
+      --accent-glow: rgba(16, 185, 129, 0.35);
+      --border-color: #194539;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.4s ease;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1720px;
+      background-color: var(--panel-bg);
+      border-radius: 18px;
+      padding: 28px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 30px var(--accent-glow);
+      transition: all 0.4s ease;
+    }
+
+    .header { margin-bottom: 20px; }
+    .header h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .tabs-container {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      padding: 11px 24px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .tab-btn:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #FFF;
+    }
+
+    .tab-btn.active {
+      background-color: var(--accent-color);
+      color: #FFF;
+      border-color: var(--accent-color);
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .capture-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .zoom-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-color);
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+
+    .zoom-value {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #FFF;
+      min-width: 46px;
+      text-align: center;
+    }
+
+    .btn-zoom {
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      border: 1px solid var(--border-color);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-zoom:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .action-btn {
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.3s ease;
+      touch-action: manipulation;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+    }
+
+    .header-icon {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin: 0 4px;
+    }
+
+    .btn-export { background-color: var(--accent-color); color: white; box-shadow: 0 2px 10px var(--accent-glow); }
+    .btn-select { background-color: #2D6A4F; color: white; }
+    .btn-master { background-color: #B5838D; color: white; }
+    .btn-clear { background-color: #721C24; color: white; }
+
+    .capture-select {
+      background-color: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-color);
+      color: white;
+      padding: 9px 12px;
+      border-radius: 8px;
+      outline: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .capture-select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .progress-section {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 18px 22px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .progress-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .progress-info strong { color: #FFF; }
+    .progress-info.mastered-info strong { color: #FFD700; }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 9px;
+      background-color: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-color);
+      box-shadow: 0 0 10px var(--accent-color);
+      transition: width 0.4s ease;
+    }
+
+    .progress-bar-fill.mastered-fill {
+      background: linear-gradient(90deg, #D4AF37 0%, #FFD700 100%);
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+    }
+
+    .filters-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+      background-color: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      color: white;
+      padding: 11px 16px;
+      border-radius: 8px;
+      outline: none;
+      font-size: 0.9rem;
+    }
+
+    .filter-select {
+      background-color: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      color: white;
+      padding: 11px 16px;
+      border-radius: 8px;
+      outline: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .badge-variant {
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: inline-block;
+      line-height: 1.2;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .badge-normal { background: linear-gradient(135deg, #475569, #94A3B8); color: #FFF; }
+    .badge-gold { background: linear-gradient(135deg, #FFB300, #F57F17); color: #000; }
+    .badge-fortune { background: linear-gradient(135deg, #B91C1C, #EF4444, #F59E0B, #991B1B); color: #FFF; }
+    .badge-cursed { background: linear-gradient(135deg, #059669, #0284C7, #4B5563, #D97706); color: #FFF; }
+    .badge-gummy { background: linear-gradient(135deg, #FF4081, #F50057); color: #FFF; }
+    .badge-galaxy { background: linear-gradient(135deg, #7C4DFF, #651FFF); color: #FFF; }
+    .badge-holofoil, .badge-holo { background: linear-gradient(135deg, #00E676, #00B0FF); color: #000; }
+    .badge-cube { background: linear-gradient(135deg, #AA00FF, #4A148C); color: #FFF; }
+    .badge-gem { background: linear-gradient(135deg, #FFFFFF, #94A3B8); color: #0F172A; }
+    .badge-quack { background: linear-gradient(135deg, #E9D5FF, #A855F7); color: #3B0764; }
+    .badge-cheat, .badge-cheat-master { background: linear-gradient(135deg, #00E676, #00C853); color: #000; }
+    .badge-hacker, .badge-loot-hacker { background: linear-gradient(135deg, #3A86FF, #7209B7); color: #FFF; }
+    .badge-bounty, .badge-bounty-hunter { background: linear-gradient(135deg, #E040FB, #6A00F4); color: #FFF; }
+    .badge-trick, .badge-trick-treat, .badge-trick-or-treat { background: linear-gradient(135deg, #FF6D00, #DD2C00); color: #FFF; }
+    .badge-infinite, .badge-out-of-time { background: linear-gradient(135deg, #3B82F6, #8B5CF6, #EC4899); color: #FFF; }
+    .badge-unvaulted { background: linear-gradient(135deg, #F59E0B, #D97706); color: #FFF; }
+
+    .matrix-table-container {
+      background-color: rgba(0, 0, 0, 0.25);
+      border-radius: 14px;
+      border: 1px solid var(--border-color);
+      overflow-x: auto;
+      padding: 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #content-render-area {
+      transition: transform 0.2s ease;
+    }
+
+    .tab-content-panel {
+      display: none;
+    }
+    .tab-content-panel.active-panel {
+      display: block;
+    }
+
+    .matrix-grid {
+      display: grid;
+      gap: 12px;
+      align-items: center;
+      grid-template-columns: var(--col-first, 225px) repeat(var(--col-count, 8), minmax(105px, 1fr));
+    }
+
+    .matrix-header-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      border-radius: 8px;
+    }
+
+    .matrix-header-cell.spirit-col {
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      justify-content: flex-start;
+      padding-left: 14px;
+      background: transparent;
+      border: none;
+      letter-spacing: 1px;
+    }
+
+    .matrix-header-cell .header-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      user-select: none;
+    }
+
+    .matrix-header-cell .header-badge:hover {
+      transform: translateY(-2px) scale(1.04);
+      filter: brightness(1.15);
+    }
+
+    .spirit-info-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      justify-content: center;
+    }
+
+    .spirit-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .spirit-name {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: #FFF;
+    }
+
+    .spirit-num {
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.92em;
+      margin-right: 4px;
+    }
+
+    .spirit-quick-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+      padding: 2px;
+      touch-action: manipulation;
+    }
+
+    .mini-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .mini-btn:hover { transform: scale(1.15); }
+    .mini-select { background: #2D6A4F; color: #FFF; }
+    .mini-master { background: #B5838D; color: #FFF; }
+    .mini-clear { background: #721C24; color: #FFF; }
+
+    .rarity-pill {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      width: fit-content;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .rarity-rare { background-color: rgba(30, 64, 175, 0.5); color: #93C5FD; border: 1px solid #1E40AF; }
+    .rarity-epic { background-color: rgba(107, 33, 168, 0.5); color: #E9D5FF; border: 1px solid #6B21A8; }
+    .rarity-legendary { background-color: rgba(154, 52, 18, 0.5); color: #FDBA74; border: 1px solid #9A3412; }
+    .rarity-mythic { background-color: rgba(154, 126, 18, 0.5); color: #FEF08A; border: 1px solid #B45309; }
+
+    .variant-slot {
+      position: relative;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      height: 118px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+      user-select: none;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .variant-slot:hover:not(.na):not(.empty-cell):not(.status-unreleased):not(.status-unavailable) {
+      transform: translateY(-2px);
+    }
+
+    .variant-slot img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65));
+    }
+
+    .variant-slot.status-none {
+      background-color: rgba(185, 28, 28, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .variant-slot.status-none:hover {
+      border-color: #EF4444;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+
+    .variant-slot.status-collected {
+      background-color: rgba(78, 159, 61, 0.25);
+      border: 2px solid var(--collected-color);
+      box-shadow: 0 0 12px rgba(78, 159, 61, 0.3);
+    }
+
+    .variant-slot.status-mastered {
+      background-color: rgba(212, 175, 55, 0.25);
+      border: 2px solid var(--mastered-color);
+      box-shadow: 0 0 16px rgba(212, 175, 55, 0.4);
+    }
+
+    .variant-slot.na {
+      background-color: rgba(0, 0, 0, 0.25);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .variant-slot.status-unreleased, .variant-slot.status-unavailable {
+      background-color: rgba(0, 0, 0, 0.35);
+      border: 1px dashed rgba(239, 68, 68, 0.3);
+      cursor: not-allowed;
+      opacity: 0.55;
+      padding: 6px;
+      justify-content: space-between;
+    }
+
+    .variant-slot.status-unreleased img, .variant-slot.status-unavailable img {
+      height: 78px;
+      width: 78px;
+      margin: auto 0;
+    }
+
+    .unreleased-label {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: #EF4444;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: auto;
+      margin-bottom: 2px;
+      z-index: 3;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .mastered-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    .mastered-badge img {
+      width: 22px !important;
+      height: 22px !important;
+      object-fit: contain !important;
+      filter: drop-shadow(0 0 4px #FFD700) !important;
+    }
+
+    .horizontal-view-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .horizontal-view-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .horizontal-view-header h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .horizontal-carousel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 12px 6px 20px 6px;
+    }
+
+    .horizontal-card {
+      flex: 0 0 185px;
+      height: 240px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .horizontal-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .horizontal-card.status-none {
+      background-color: rgba(185, 28, 28, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .horizontal-card.status-none:hover {
+      border-color: #EF4444;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+
+    .horizontal-card.status-collected {
+      background-color: rgba(78, 159, 61, 0.2);
+      border: 2px solid var(--collected-color);
+      box-shadow: 0 0 14px rgba(78, 159, 61, 0.35);
+    }
+
+    .horizontal-card.status-mastered {
+      background-color: rgba(212, 175, 55, 0.2);
+      border: 2px solid var(--mastered-color);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.45);
+    }
+
+    .horizontal-card .card-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .horizontal-card .card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #FFF;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .horizontal-card .spirit-main-img {
+      width: 105px;
+      height: 105px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.7));
+      transition: transform 0.2s ease;
+    }
+
+    .horizontal-card .mastered-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 10;
+    }
+
+    .horizontal-card .mastered-badge img {
+      width: 22px !important;
+      height: 22px !important;
+      object-fit: contain !important;
+      filter: drop-shadow(0 0 5px #FFD700) !important;
+    }
+
+    /* ================= SPRITE GARDEN ================= */
+    .garden-gallery-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(540px, 1fr));
+      gap: 28px;
+    }
+
+    .garden-card { transition: all 0.3s ease; }
+
+    .card-rarity-rare {
+      background: linear-gradient(180deg, rgba(0, 114, 255, 0.15) 0%, rgba(14, 20, 28, 0.94) 100%) !important;
+      border: 1px solid rgba(0, 114, 255, 0.4) !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 114, 255, 0.3) !important;
+    }
+    .card-rarity-epic {
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.15) 0%, rgba(14, 20, 28, 0.94) 100%) !important;
+      border: 1px solid rgba(168, 85, 247, 0.4) !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 35px rgba(168, 85, 247, 0.3) !important;
+    }
+    .card-rarity-legendary {
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.15) 0%, rgba(14, 20, 28, 0.94) 100%) !important;
+      border: 1px solid rgba(249, 115, 22, 0.4) !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 35px rgba(249, 115, 22, 0.3) !important;
+    }
+    .card-rarity-mythic {
+      background: linear-gradient(180deg, rgba(234, 179, 8, 0.15) 0%, rgba(14, 20, 28, 0.94) 100%) !important;
+      border: 1px solid rgba(234, 179, 8, 0.4) !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 35px rgba(234, 179, 8, 0.3) !important;
+    }
+
+    .garden-card {
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow: hidden;
+    }
+
+    .garden-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .garden-card-header .dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .garden-card-header .dot-rare { background-color: #0072FF; border: 2px solid #60A5FA; box-shadow: 0 0 10px rgba(0, 114, 255, 0.9); }
+    .garden-card-header .dot-epic { background-color: #A855F7; border: 2px solid #F3E8FF; box-shadow: 0 0 10px rgba(168, 85, 247, 0.9); }
+    .garden-card-header .dot-legendary { background-color: #F97316; border: 2px solid #FFEDD5; box-shadow: 0 0 10px rgba(249, 115, 22, 0.9); }
+    .garden-card-header .dot-mythic { background-color: #EAB308; border: 2px solid #FEF9C3; box-shadow: 0 0 10px rgba(234, 179, 8, 0.9); }
+
+    .garden-card-header h3 { font-size: 1.45rem; font-weight: 800; color: #FFF; }
+
+    .garden-variants-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      width: 100%;
+    }
+
+    .garden-vslot {
+      position: relative;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 5px 5px 5px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+      background: #131625;
+      touch-action: manipulation;
+    }
+
+    .garden-vslot.bg-variant-normal { background: radial-gradient(circle at center, rgba(148, 163, 184, 0.28) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-gold { background: radial-gradient(circle at center, rgba(255, 179, 0, 0.30) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-fortune { background: radial-gradient(circle at center, rgba(239, 68, 68, 0.40) 0%, rgba(245, 158, 11, 0.20) 45%, rgba(15, 18, 32, 0.95) 85%); }
+    .garden-vslot.bg-variant-cursed { background: radial-gradient(circle at center, rgba(5, 150, 105, 0.35) 0%, rgba(30, 41, 59, 0.65) 50%, rgba(10, 12, 22, 0.95) 85%); }
+    .garden-vslot.bg-variant-gummy { background: radial-gradient(circle at center, rgba(255, 64, 129, 0.28) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-galaxy { background: radial-gradient(circle at center, rgba(124, 77, 255, 0.32) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-holo, .garden-vslot.bg-variant-holofoil { background: radial-gradient(circle at center, rgba(0, 230, 118, 0.28) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-cube { background: radial-gradient(circle at center, rgba(170, 0, 255, 0.32) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-gem { background: radial-gradient(circle at center, rgba(241, 245, 249, 0.35) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-quack { background: radial-gradient(circle at center, rgba(216, 180, 254, 0.35) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-cheat, .garden-vslot.bg-variant-cheat-master { background: radial-gradient(circle at center, rgba(0, 230, 118, 0.28) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-hacker, .garden-vslot.bg-variant-loot-hacker { background: radial-gradient(circle at center, rgba(94, 96, 206, 0.32) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-bounty, .garden-vslot.bg-variant-bounty-hunter { background: radial-gradient(circle at center, rgba(224, 64, 251, 0.35) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-trick, .garden-vslot.bg-variant-trick-treat, .garden-vslot.bg-variant-trick-or-treat { background: radial-gradient(circle at center, rgba(255, 109, 0, 0.30) 0%, rgba(15, 18, 32, 0.95) 75%); }
+    .garden-vslot.bg-variant-infinite, .garden-vslot.bg-variant-out-of-time { background: radial-gradient(circle at center, rgba(139, 92, 246, 0.36) 0%, rgba(59, 130, 246, 0.20) 50%, rgba(15, 18, 32, 0.95) 85%); }
+    .garden-vslot.bg-variant-unvaulted { background: radial-gradient(circle at center, rgba(245, 158, 11, 0.32) 0%, rgba(15, 18, 32, 0.95) 75%); }
+
+    .garden-vslot .badge-container {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      align-items: center;
+      gap: 3px;
+      padding: 0 1px;
+      z-index: 2;
+    }
+
+    .garden-vslot .badge-variant {
+      font-size: 0.54rem;
+      padding: 2px 4px;
+      border-radius: 5px;
+      letter-spacing: 0.2px;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .garden-vslot .season-tag {
+      font-size: 0.54rem;
+      font-weight: 800;
+      padding: 2px 4px;
+      border-radius: 5px;
+      line-height: 1.15;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    .modal-season-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 5px;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+    .season-tag-s3, .modal-season-s3 {
+      color: #FF9E80;
+      background: rgba(224, 122, 95, 0.25);
+      border: 1px solid rgba(224, 122, 95, 0.45);
+      box-shadow: 0 0 8px rgba(224, 122, 95, 0.25);
+    }
+    .season-tag-s4, .modal-season-s4 {
+      color: #E0AAFF;
+      background: rgba(157, 78, 221, 0.25);
+      border: 1px solid rgba(157, 78, 221, 0.45);
+      box-shadow: 0 0 8px rgba(157, 78, 221, 0.25);
+    }
+    .season-tag-s5, .modal-season-s5 {
+      color: #FFD700;
+      background: rgba(212, 175, 55, 0.25);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.25);
+    }
+    .season-tag-is1, .modal-season-is1 {
+      color: #A5F3FC;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.30), rgba(139, 92, 246, 0.35));
+      border: 1px solid rgba(139, 92, 246, 0.55);
+      box-shadow: 0 0 8px rgba(139, 92, 246, 0.30);
+    }
+
+    .garden-vslot > img {
+      max-width: 76%;
+      max-height: 70%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.7));
+      margin: auto 0;
+      z-index: 2;
+      transition: transform 0.2s ease;
+    }
+
+    .garden-vslot.uncollected-has-img {
+      opacity: 0.35;
+      filter: grayscale(40%);
+      cursor: not-allowed;
+    }
+
+    .garden-vslot.status-unreleased, .garden-vslot.status-unavailable {
+      opacity: 0.5;
+      filter: grayscale(40%);
+      cursor: not-allowed;
+      border: 1px dashed rgba(239, 68, 68, 0.35);
+    }
+
+    .garden-vslot.status-unreleased > img, .garden-vslot.status-unavailable > img {
+      max-height: 68%;
+    }
+
+    .garden-vslot.collected {
+      opacity: 1;
+      filter: none;
+      border: 2px solid var(--collected-color);
+      box-shadow: 0 0 14px rgba(78, 159, 61, 0.4);
+      cursor: pointer;
+    }
+
+    .garden-vslot.mastered {
+      opacity: 1;
+      filter: none;
+      border: 2px solid var(--mastered-color);
+      box-shadow: 0 0 16px rgba(212, 175, 55, 0.48);
+      cursor: pointer;
+    }
+
+    .garden-vslot.collected:hover, .garden-vslot.mastered:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+
+    .garden-vslot .mastered-badge {
+      top: auto;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(10, 12, 20, 0.72);
+      border: 1px solid rgba(255, 215, 0, 0.45);
+      border-radius: 6px;
+      padding: 2px 3px;
+    }
+
+    .garden-vslot .mastered-badge img {
+      width: 17px !important;
+      height: 17px !important;
+    }
+
+    /* ================= FORTNITE OFFICIAL STYLE MODAL ================= */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(6, 8, 18, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      padding: 24px;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-content {
+      position: relative;
+      width: 100%;
+      max-width: 790px;
+      min-height: 390px;
+      background: linear-gradient(135deg, rgba(16, 20, 36, 0.94) 0%, rgba(10, 13, 25, 0.97) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 36px 40px 28px 36px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 32px;
+      align-items: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 45px rgba(0, 0, 0, 0.5);
+      animation: modalPop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+      overflow: hidden;
+    }
+
+    @keyframes modalPop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-left-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      min-height: 310px;
+      position: relative;
+    }
+
+    .modal-art-stage {
+      position: relative;
+      width: 245px;
+      height: 245px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+    }
+
+    .modal-img-glow {
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      filter: blur(26px);
+      opacity: 0.65;
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+
+    .modal-art-stage img {
+      position: relative;
+      z-index: 2;
+      width: 225px;
+      height: 225px;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.78));
+      animation: spriteFloat 3.4s ease-in-out infinite;
+    }
+
+    @keyframes spriteFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .modal-esc-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      hover: background rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #FFF;
+      padding: 6px 14px 6px 8px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .modal-esc-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .modal-esc-key {
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    .modal-right-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .modal-title {
+      font-size: 2.15rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1.05;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-num-pill {
+      background: #F8FAFC;
+      color: #0F172A;
+      font-size: 0.74rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 5px;
+      letter-spacing: 0.3px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+
+    .modal-badges-row .rarity-pill,
+    .modal-badges-row .badge-variant {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-weight: 900;
+    }
+
+    .modal-mastered-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
+      color: #111827;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+    }
+
+    .modal-mastered-pill img {
+      width: 14px;
+      height: 14px;
+      object-fit: contain;
+    }
+
+    .modal-skill-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #E2E8F0;
+      margin-top: 2px;
+    }
+
+    .modal-desc-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .modal-desc-main {
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: #CBD5E1;
+      line-height: 1.45;
+      white-space: pre-line;
+    }
+
+    .modal-desc-sub {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #94A3B8;
+      line-height: 1.4;
+    }
+
+    .modal-variant-desc-box {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 4px solid #94A3B8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-variant-desc-header {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      opacity: 0.9;
+    }
+
+    .modal-variant-desc-text {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #F8FAFC;
+      line-height: 1.38;
+    }
+
+    @media (max-width: 900px) {
+      .garden-gallery-container { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 10px 6px; }
+      .container { padding: 16px 10px; border-radius: 14px; }
+      .header h1 { font-size: 1.5rem; text-align: center; }
+      
+      .tabs-container { justify-content: center; gap: 8px; }
+      .tab-btn { flex: 1 1 auto; padding: 10px 14px; font-size: 0.88rem; text-align: center; }
+      
+      .actions-bar, .filters-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .capture-group, .zoom-group { width: 100%; justify-content: space-between; }
+      .search-input, .filter-select, .capture-select, .action-btn { width: 100%; min-height: 42px; }
+      
+      .matrix-grid { --col-first: 140px; gap: 6px; }
+      .spirit-name { font-size: 0.85rem; }
+      .rarity-pill { font-size: 0.58rem; padding: 2px 6px; }
+      
+      .variant-slot { height: 90px; }
+      .variant-slot img { width: 58px; height: 58px; }
+      
+      .horizontal-carousel { justify-content: center; gap: 12px; }
+      .horizontal-card { flex: 0 0 calc(50% - 10px); min-width: 140px; height: 210px; padding: 10px 8px; }
+      .horizontal-card .spirit-main-img { width: 85px; height: 85px; }
+      .horizontal-card .card-title { font-size: 0.86rem; }
+      
+      .garden-card { padding: 16px 12px; border-radius: 18px; }
+      .garden-variants-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      
+      .modal-content {
+        grid-template-columns: 1fr;
+        padding: 22px 18px 20px 18px;
+        gap: 16px;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+      .modal-left-col {
+        min-height: auto;
+        gap: 10px;
+      }
+      .modal-art-stage {
+        width: 175px;
+        height: 175px;
+      }
+      .modal-art-stage img {
+        width: 155px;
+        height: 155px;
+      }
+      .modal-esc-btn {
+        align-self: center;
+        order: 2;
+      }
+      .modal-right-col {
+        align-items: center;
+        text-align: center;
+      }
+      .modal-badges-row {
+        justify-content: center;
+      }
+      .modal-title { font-size: 1.55rem; }
+      .modal-desc-main { font-size: 0.92rem; }
+      .modal-desc-sub { font-size: 0.84rem; }
+      .modal-variant-desc-box { text-align: left; }
+    }
+  </style>
+</head>
+<body class="theme-s3">
+
+  <div class="container" id="tracker-card">
+    <div class="header">
+      <h1>Fortnite Spirits Tracker</h1>
+    </div>
+
+    <div class="tabs-container">
+      <button class="tab-btn active" id="btn-tab-S3" onclick="switchTab('S3', this)">☀️ Season 3</button>
+      <button class="tab-btn" id="btn-tab-S4" onclick="switchTab('S4', this)">🎮 Season 4</button>
+      <button class="tab-btn" id="btn-tab-S5" onclick="switchTab('S5', this)">🏴‍☠️ Season 5</button>
+      <button class="tab-btn" id="btn-tab-IS1" onclick="switchTab('IS1', this)">♾️ Infinite S1</button>
+      <button class="tab-btn" id="btn-tab-Garden" onclick="switchTab('Garden', this)">🌵 Sprite Garden</button>
+    </div>
+
+    <div class="actions-bar">
+      <div class="capture-group">
+        <button class="action-btn btn-export" onclick="exportCard()">📷 Take Capture</button>
+        <select id="capture-scope" class="capture-select" onchange="persistState()">
+          <option value="all">📷 Mode: All Spirits</option>
+          <option value="collected">📷 Mode: Collected</option>
+          <option value="uncollected">📷 Mode: Missing (Uncollected)</option>
+          <option value="mastered">📷 Mode: Mastered Only</option>
+          <option value="not-mastered">📷 Mode: Not Mastered</option>
+        </select>
+      </div>
+
+      <div class="zoom-group">
+        <button class="btn-zoom" onclick="changeZoom(-0.1)" title="Zoom Out">🔍 -</button>
+        <span id="zoom-value" class="zoom-value">100%</span>
+        <button class="btn-zoom" onclick="changeZoom(0.1)" title="Zoom In">🔍 +</button>
+        <button class="btn-zoom" onclick="resetZoom()" title="Reset Zoom">🔄</button>
+      </div>
+
+      <button class="action-btn btn-select" onclick="selectAllCurrentTab()">
+        <img src="green.webp" onerror="this.onerror=null; this.src='assets/green.webp'; this.onerror=function(){this.replaceWith('✓');};" class="btn-icon" alt="✓">
+        Select All
+      </button>
+      <button class="action-btn btn-master" onclick="masterAllCurrentTab()">
+        <img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp'; this.onerror=function(){this.replaceWith('👑');};" class="btn-icon" alt="👑">
+        Master All
+      </button>
+      <button class="action-btn btn-clear" onclick="clearAllCurrentTab()">
+        <img src="red.webp" onerror="this.onerror=null; this.src='assets/red.webp'; this.onerror=function(){this.replaceWith('✕');};" class="btn-icon" alt="✕">
+        Clear All
+      </button>
+    </div>
+
+    <div class="progress-section">
+      <div class="progress-block">
+        <div class="progress-info">
+          <span>Collected Progress: <strong id="collected-count">0/0</strong></span>
+          <span>Progress: <strong id="progress-pct">0%</strong></span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="progress-block">
+        <div class="progress-info mastered-info">
+          <span>Mastered Progress (<img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp'; this.onerror=function(){this.replaceWith('👑');};" class="header-icon" alt="👑">): <strong id="mastered-count">0/0</strong></span>
+          <span>Mastery: <strong id="mastered-pct">0%</strong></span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill mastered-fill" id="mastered-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <input type="text" id="search-input" class="search-input" placeholder="Search spirit, #number or variant..." oninput="onFilterChange()">
+      
+      <select id="variant-filter" class="filter-select" onchange="onFilterChange()">
+        <option value="all">All Variants</option>
+        <option value="Normal">Normal</option>
+        <option value="Infinite">Infinite</option>
+        <option value="Unvaulted">Unvaulted</option>
+        <option value="Out of Time">Out of Time</option>
+        <option value="Fortune">Fortune</option>
+        <option value="Cursed">Cursed</option>
+        <option value="Gold">Gold</option>
+        <option value="Cheat Master">Cheat Master</option>
+        <option value="Hacker">Hacker</option>
+        <option value="Bounty Hunter">Bounty Hunter</option>
+        <option value="Trick or Treat">Trick or Treat</option>
+        <option value="Holofoil">Holofoil</option>
+        <option value="Gummy">Gummy</option>
+        <option value="Galaxy">Galaxy</option>
+        <option value="Cube">Cube</option>
+        <option value="Gem">Gem</option>
+        <option value="Quack">Quack</option>
+      </select>
+
+      <select id="rarity-filter" class="filter-select" onchange="onFilterChange()">
+        <option value="all">All Rarities</option>
+        <option value="rare">Rare</option>
+        <option value="epic">Epic</option>
+        <option value="legendary">Legendary</option>
+        <option value="mythic">Mythic</option>
+      </select>
+      
+      <select id="status-filter" class="filter-select" onchange="onFilterChange()">
+        <option value="all">All Statuses</option>
+        <option value="collected">Collected</option>
+        <option value="mastered">Mastered</option>
+        <option value="none">Uncollected</option>
+        <option value="not-mastered">Not Mastered</option>
+      </select>
+    </div>
+
+    <div class="matrix-table-container" id="capture-area-container">
+      <div id="content-render-area">
+        <div id="panel-S3" class="tab-content-panel active-panel"></div>
+        <div id="panel-S4" class="tab-content-panel"></div>
+        <div id="panel-S5" class="tab-content-panel"></div>
+        <div id="panel-IS1" class="tab-content-panel"></div>
+        <div id="panel-Garden" class="tab-content-panel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garden Showcase Modal -->
+  <div id="spirit-modal" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content" id="modal-card-content" onclick="event.stopPropagation()">
+      <div class="modal-left-col">
+        <div class="modal-art-stage">
+          <div class="modal-img-glow" id="modal-img-glow"></div>
+          <img id="modal-img" src="" alt="Spirit">
+        </div>
+        <button class="modal-esc-btn" onclick="closeModal()">
+          <span class="modal-esc-key">ESC</span>
+          <span>CLOSE</span>
+        </button>
+      </div>
+
+      <div class="modal-right-col">
+        <h2 id="modal-title" class="modal-title">WATER SPRITE</h2>
+
+        <div class="modal-badges-row">
+          <span class="modal-num-pill" id="modal-num-badge">#1</span>
+          <span class="rarity-pill rarity-rare" id="modal-rarity-badge">RARE</span>
+          <span class="badge-variant badge-normal" id="modal-variant-badge">NORMAL</span>
+          <span class="modal-season-badge modal-season-s3" id="modal-season">C7S3</span>
+          <span class="modal-mastered-pill" id="modal-mastered-badge" style="display: none;">
+            <span>MASTERED</span>
+            <img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp';" alt="👑">
+          </span>
+        </div>
+
+        <div id="modal-skill-name" class="modal-skill-name"></div>
+
+        <div class="modal-desc-block">
+          <p id="modal-desc-main" class="modal-desc-main"></p>
+          <p id="modal-desc-sub" class="modal-desc-sub"></p>
+        </div>
+
+        <div class="modal-variant-desc-box" id="modal-variant-desc-box">
+          <span class="modal-variant-desc-header" id="modal-variant-desc-title">VARIANT EFFECT</span>
+          <p class="modal-variant-desc-text" id="modal-variant-desc-text">Standard Sprite Variant</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="spiritsData.js"></script>
+  <script src="html2canvas.min.js"></script>
+
+  <script>
+    const S3_VARIANTS_FALLBACK = ["Normal", "Gold", "Gummy", "Galaxy", "Holofoil", "Cube", "Gem", "Quack"];
+    const S4_VARIANTS_FALLBACK = ["Normal", "Gold", "Cheat Master", "Hacker", "Bounty Hunter", "Trick or Treat", "Quack"];
+    const S5_VARIANTS_FALLBACK = ["Normal", "Fortune", "Cursed", "Gold"];
+    const IS1_VARIANTS_FALLBACK = ["Normal", "Infinite", "Unvaulted", "Out of Time"];
+
+    const SEASON_LABELS = {
+      "S3": "C7S3",
+      "S4": "C7S4",
+      "S5": "C7S5",
+      "IS1": "∞ S1"
+    };
+
+    function getSeasonLabel(seasonDir) {
+      return SEASON_LABELS[seasonDir] || seasonDir;
+    }
+
+    const SPIRIT_SLUGS = {
+      // S3 & S4
+      "8 bit": "8bit",
+      "burnt peanut": "peanut",
+      "zero point": "zp",
+      "grim reaper": "grim",
+      "john wick": "john",
+      "vini jr.": "vini",
+      "storm scout": "storm",
+      "jackrabbit": "jack",
+      "x-ray": "xray",
+      "x ray": "xray",
+      "xray": "xray",
+      "overshield": "overshield",
+      "onigiri": "onigiri",
+      "megaman": "megaman",
+      "adventure": "adventure",
+      "birthday": "birthday",
+      "pond": "pond",
+      "morgana": "morgana",
+      "blinky": "blinky",
+      "crash bandicoot": "crash",
+      "crash": "crash",
+      "dumpster dive": "dumpster",
+      "dumpster": "dumpster",
+      "vampire": "vampire",
+      "the deer": "deer",
+      "deer": "deer",
+      "spooky dash": "spooky",
+      "spooky": "spooky",
+      "honey": "honey",
+      "one wish willow": "wish",
+      "wish": "wish",
+
+      // Season 5
+      "baarry o'fish": "baarry",
+      "baarry ofish": "baarry",
+      "transponder snail": "snail",
+      "re-pete": "repete",
+      "repete": "repete",
+      "halfpeel'd": "halfpeel",
+      "halfpeeld": "halfpeel",
+      "lil' flacko": "flacko",
+      "lil flacko": "flacko",
+      "flacko": "flacko",
+      "lil' uzi vert jr.": "uzi",
+      "lil uzi vert jr.": "uzi",
+      "lil' squibbly": "squibbly",
+      "lil squibbly": "squibbly",
+      "sweet dreams": "dreams",
+      "plundarrgh": "plundarrgh",
+      "compass": "compass",
+      "wayfinder": "compass",
+      "chester": "chester",
+      "treasure map": "map",
+      "exmarks": "map",
+      "map": "map",
+      "kelper": "kelper",
+      "mini miku": "miku",
+      "miku": "miku",
+      "squiplash": "squiplash",
+      "sir oscar the second": "oscar",
+      "oscar": "oscar",
+      "zee": "zee",
+
+      // Infinite S1
+      "nox": "nox",
+      "fin": "fin",
+      "stitchup": "stitchup",
+      "fixem": "fixem",
+      "dirk": "dirk",
+      "maddival": "maddival",
+      "specks": "specks",
+      "burdie": "burdie",
+      "durrry": "durrry",
+      "cammo": "cammo"
+    };
+
+    const VARIANT_SLUGS = {
+      "Normal": "normal",
+      "Gold": "gold",
+      "Fortune": "fortune",
+      "Cursed": "cursed",
+      "Gummy": "gummy",
+      "Galaxy": "galaxy",
+      "Holofoil": "holo",
+      "Cube": "cube",
+      "Gem": "gem",
+      "Quack": "quack",
+      "Cheat Master": "cheat",
+      "Hacker": "hacker",
+      "Loot Hacker": "hacker",
+      "Bounty Hunter": "bounty",
+      "Bounty": "bounty",
+      "Trick or Treat": "trick",
+      "Trick Treat": "trick",
+      "Out of Time": "infinite",
+      "Infinite": "infinite",
+      "Unvaulted": "unvaulted"
+    };
+
+    const VARIANT_DESCRIPTIONS = {
+      "Normal": "Standard Sprite Variant.",
+      "Gold": "Gain 3x bonus XP from eliminations.",
+      "Fortune": "Reveals nearby Chests.",
+      "Cursed": "Increases chance of rare Sprite variants, water damages you.",
+      "Gummy": "Gain 20% more Sprite Dust upon Extraction.",
+      "Galaxy": "Gain 30% more Ammo whenever picked up in the world.",
+      "Holofoil": "5% chance for your squad to find rare Sprite Variants from looting chests.",
+      "Holo": "5% chance for your squad to find rare Sprite Variants from looting chests.",
+      "Cube": "While in the Storm, gain the Overdrive Effect.",
+      "Gem": "Take 30% less Fall damage.",
+      "Quack": "Gives 50% Sprite XP to all other Sprites in your inventory.",
+      "Cheat Master": "Button mash! All inputs are correct when entering cheat codes found in the world.",
+      "Hacker": "Increases chances of spawning items from your Loot Hacks.",
+      "Loot Hacker": "Increases chances of spawning items from your Loot Hacks.",
+      "Bounty Hunter": "Chance to find sprites when eliminating opponents. Only gains sprite XP from eliminations, unless sprite has special XP rules.",
+      "Trick or Treat": "Chance to find Candy when opening containers.",
+      "Trick Treat": "Chance to find Candy when opening containers.",
+      "Out of Time": "While in Infinite POIs, passively gain Sprite Dust every few seconds.",
+      "Infinite": "Gain Sprite Dust every few seconds while in Infinite POIs.",
+      "Unvaulted": "Gain Sprite XP slightly faster while a returning Sprite is equipped."
+    };
+
+    const VARIANT_BORDER_COLORS = {
+      "normal": "#94A3B8",
+      "gold": "#FFB300",
+      "fortune": "#EF4444",
+      "cursed": "#059669",
+      "gummy": "#FF4081",
+      "galaxy": "#7C4DFF",
+      "holo": "#00E676",
+      "holofoil": "#00E676",
+      "cube": "#AA00FF",
+      "gem": "#E2E8F0",
+      "quack": "#C084FC",
+      "cheat": "#00E676",
+      "hacker": "#5E60CE",
+      "bounty": "#E040FB",
+      "trick": "#FF6D00",
+      "infinite": "#8B5CF6",
+      "unvaulted": "#F59E0B"
+    };
+
+    const RARITY_GLOW_COLORS = {
+      "rare": "rgba(0, 114, 255, 0.35)",
+      "epic": "rgba(168, 85, 247, 0.35)",
+      "legendary": "rgba(249, 115, 22, 0.35)",
+      "mythic": "rgba(234, 179, 8, 0.38)"
+    };
+
+    let currentTab = 'S3';
+    let currentZoom = parseFloat(localStorage.getItem('fortnite_spirits_zoom')) || 1.0;
+    let userProgress = JSON.parse(localStorage.getItem('fortnite_spirits_progress')) || {};
+    const renderedPanels = { S3: false, S4: false, S5: false, IS1: false, Garden: false };
+
+    function changeZoom(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 1.8);
+      currentZoom = Math.round(currentZoom * 10) / 10;
+      applyZoom();
+      persistState();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+      persistState();
+    }
+
+    function applyZoom() {
+      const targetArea = document.getElementById('content-render-area');
+      const zoomDisplay = document.getElementById('zoom-value');
+      
+      if (targetArea) {
+        targetArea.style.transform = `scale(${currentZoom})`;
+        targetArea.style.transformOrigin = 'top left';
+        targetArea.style.width = (currentZoom !== 1.0) ? `${100 / currentZoom}%` : '100%';
+      }
+
+      if (zoomDisplay) {
+        zoomDisplay.textContent = `${Math.round(currentZoom * 100)}%`;
+      }
+    }
+
+    function persistState() {
+      localStorage.setItem('fortnite_spirits_tab', currentTab);
+      localStorage.setItem('fortnite_spirits_zoom', currentZoom);
+      localStorage.setItem('fortnite_spirits_variant', document.getElementById('variant-filter')?.value || 'all');
+      localStorage.setItem('fortnite_spirits_rarity', document.getElementById('rarity-filter')?.value || 'all');
+      localStorage.setItem('fortnite_spirits_status', document.getElementById('status-filter')?.value || 'all');
+      localStorage.setItem('fortnite_spirits_capture_scope', document.getElementById('capture-scope')?.value || 'all');
+    }
+
+    function invalidateAllPanels() {
+      renderedPanels.S3 = false;
+      renderedPanels.S4 = false;
+      renderedPanels.S5 = false;
+      renderedPanels.IS1 = false;
+      renderedPanels.Garden = false;
+    }
+
+    function resetVariantFilter() {
+      const searchInput = document.getElementById('search-input');
+      const variantSelect = document.getElementById('variant-filter');
+      if (searchInput) searchInput.value = '';
+      if (variantSelect) variantSelect.value = 'all';
+      persistState();
+      invalidateAllPanels();
+      renderActiveTab();
+    }
+
+    function onFilterChange() {
+      persistState();
+      invalidateAllPanels();
+      renderActiveTab();
+    }
+
+    function toggleHeaderVariant(variantName) {
+      const select = document.getElementById('variant-filter');
+      if (!select) return;
+      select.value = (select.value === variantName) ? 'all' : variantName;
+      onFilterChange();
+    }
+
+    function doesStatusMatchFilter(spirit, vName, currentStatus, filter) {
+      const exists = isVariantExist(spirit, vName);
+      const inactive = isVariantInactive(spirit, vName);
+
+      if (!exists || inactive) return filter === 'all';
+      if (filter === 'all') return true;
+      if (filter === 'collected') return currentStatus === 'collected' || currentStatus === 'mastered';
+      if (filter === 'mastered') return currentStatus === 'mastered';
+      if (filter === 'none') return currentStatus === 'none';
+      if (filter === 'not-mastered') return currentStatus === 'collected';
+      return true;
+    }
+
+    function getVariantBadgeClass(vName) {
+      const slug = (VARIANT_SLUGS[vName] || vName.toLowerCase()).replace(/\s+/g, '-');
+      return `badge-${slug}`;
+    }
+
+    function getVariantRawStatus(spirit, variantName) {
+      if (!spirit || !spirit.variants) return "Not Exist";
+      const vObj = spirit.variants[variantName];
+      if (!vObj) return "Not Exist";
+      if (typeof vObj === 'string') return vObj;
+      return vObj.status || (vObj.name ? "Available" : "Not Exist");
+    }
+
+    function isVariantExist(spirit, variantName) {
+      const status = getVariantRawStatus(spirit, variantName);
+      return !(status === "Not Exist" || status === "Unreleased" || status === "Unavailable");
+    }
+
+    function isVariantInactive(spirit, variantName) {
+      const status = getVariantRawStatus(spirit, variantName);
+      return status === "Unreleased" || status === "Unavailable" || status === "Blocked";
+    }
+
+    function isVariantDefined(spirit, variantName) {
+      const status = getVariantRawStatus(spirit, variantName);
+      return status !== "Not Exist";
+    }
+
+    function getSeasonVariants(season) {
+      if (season === 'S3') return (typeof S3_VARIANTS !== 'undefined') ? S3_VARIANTS : S3_VARIANTS_FALLBACK;
+      if (season === 'S4') return (typeof S4_VARIANTS !== 'undefined') ? S4_VARIANTS : S4_VARIANTS_FALLBACK;
+      if (season === 'S5') return (typeof S5_VARIANTS !== 'undefined') ? S5_VARIANTS : S5_VARIANTS_FALLBACK;
+      if (season === 'IS1') return (typeof IS1_VARIANTS !== 'undefined') ? IS1_VARIANTS : IS1_VARIANTS_FALLBACK;
+      return ["Normal", "Infinite", "Unvaulted", "Out of Time", "Gold", "Fortune", "Cursed", "Gummy", "Galaxy", "Holofoil", "Cube", "Gem", "Quack", "Cheat Master", "Hacker", "Bounty Hunter", "Trick or Treat"];
+    }
+
+    function getVariantsList() {
+      return getSeasonVariants(currentTab);
+    }
+
+    function formatSpiritNum(spirit, fallbackNum) {
+      if (spirit && spirit.num !== undefined && spirit.num !== null && String(spirit.num).trim() !== '') {
+        const raw = String(spirit.num).trim();
+        return raw.startsWith('#') ? raw : `#${raw}`;
+      }
+      return `#${fallbackNum}`;
+    }
+
+    function parseNumericOrder(numStr) {
+      if (!numStr) return Number.MAX_SAFE_INTEGER;
+      const digits = String(numStr).replace(/[^0-9]/g, '');
+      return digits ? parseInt(digits, 10) : Number.MAX_SAFE_INTEGER;
+    }
+
+    function getAllSpiritsOrdered() {
+      if (typeof SPIRITS_DATA === 'undefined' || !SPIRITS_DATA) return [];
+      const seasons = ['S3', 'S4', 'S5', 'IS1'];
+      let counter = 1;
+      const combined = [];
+
+      seasons.forEach(season => {
+        (SPIRITS_DATA[season] || []).forEach(s => {
+          const formattedNum = formatSpiritNum(s, counter++);
+          combined.push({
+            ...s,
+            _season: season,
+            _num: formattedNum,
+            _orderVal: parseNumericOrder(formattedNum)
+          });
+        });
+      });
+
+      return combined;
+    }
+
+    function getSpiritsList() {
+      const all = getAllSpiritsOrdered();
+      if (currentTab === 'Garden') {
+        return [...all].sort((a, b) => a._orderVal - b._orderVal);
+      }
+      return all.filter(s => s._season === currentTab);
+    }
+
+    function saveProgress() {
+      localStorage.setItem('fortnite_spirits_progress', JSON.stringify(userProgress));
+      updateProgressUI();
+    }
+
+    function switchTab(tab, element) {
+      currentTab = tab;
+      
+      const searchInput = document.getElementById('search-input');
+      if (searchInput) searchInput.value = '';
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = element || document.getElementById(`btn-tab-${tab}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      document.body.className = `theme-${tab.toLowerCase()}`;
+      
+      document.querySelectorAll('.tab-content-panel').forEach(p => p.classList.remove('active-panel'));
+      const targetPanel = document.getElementById(`panel-${tab}`);
+      if (targetPanel) targetPanel.classList.add('active-panel');
+
+      const scopeSelect = document.getElementById('capture-scope');
+      if (scopeSelect) {
+        if (tab === 'Garden') {
+          scopeSelect.value = 'all';
+          scopeSelect.disabled = true;
+        } else {
+          scopeSelect.disabled = false;
+          scopeSelect.value = localStorage.getItem('fortnite_spirits_capture_scope') || 'all';
+        }
+      }
+
+      persistState();
+      updateProgressUI();
+      invalidateAllPanels();
+      renderActiveTab();
+    }
+
+    function updateProgressUI() {
+      let totalItems = 0;
+      let collectedCount = 0;
+      let masteredCount = 0;
+
+      const spirits = getSpiritsList();
+
+      spirits.forEach(spirit => {
+        const variantsList = getSeasonVariants(spirit._season || 'S3');
+
+        variantsList.forEach(vName => {
+          if (isVariantExist(spirit, vName) && !isVariantInactive(spirit, vName)) {
+            totalItems++;
+            const status = userProgress[`${spirit.id}_${vName}`];
+            if (status === 'collected' || status === 'mastered') collectedCount++;
+            if (status === 'mastered') masteredCount++;
+          }
+        });
+      });
+
+      const collectedPct = totalItems > 0 ? Math.round((collectedCount / totalItems) * 100) : 0;
+      const masteredPct = totalItems > 0 ? Math.round((masteredCount / totalItems) * 100) : 0;
+
+      document.getElementById('collected-count').textContent = `${collectedCount}/${totalItems}`;
+      document.getElementById('progress-pct').textContent = `${collectedPct}%`;
+      document.getElementById('progress-bar-fill').style.width = `${collectedPct}%`;
+
+      document.getElementById('mastered-count').textContent = `${masteredCount}/${totalItems}`;
+      document.getElementById('mastered-pct').textContent = `${masteredPct}%`;
+      document.getElementById('mastered-bar-fill').style.width = `${masteredPct}%`;
+    }
+
+    function renderActiveTab(overrideStatusFilter) {
+      const selectedVariant = document.getElementById('variant-filter')?.value || 'all';
+      const searchVal = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const activePanel = document.getElementById(`panel-${currentTab}`);
+      if (!activePanel) return;
+
+      if (currentTab === 'Garden') {
+        renderGardenGallery(activePanel, overrideStatusFilter);
+      } else {
+        const variantsList = getVariantsList();
+        const matchedVariant = variantsList.find(v => v.toLowerCase() === searchVal || (VARIANT_SLUGS[v] && VARIANT_SLUGS[v] === searchVal));
+
+        if (selectedVariant !== 'all') {
+          renderHorizontalVariantView(activePanel, selectedVariant, overrideStatusFilter);
+        } else if (matchedVariant) {
+          renderHorizontalVariantView(activePanel, matchedVariant, overrideStatusFilter);
+        } else {
+          renderMatrixTable(activePanel, overrideStatusFilter);
+        }
+      }
+
+      renderedPanels[currentTab] = true;
+      applyZoom();
+      updateProgressUI();
+    }
+
+    function handleImgError(imgEl, seasonDir, spiritSlug, variantSlug) {
+      imgEl.onerror = null;
+      const cleanSlug = spiritSlug.replace(/[^a-z0-9]/gi, '');
+
+      const fallbacks = [
+        `assets/${seasonDir}/${spiritSlug}_${variantSlug}.webp`,
+        ...(variantSlug === 'infinite' ? [
+          `assets/${seasonDir}/${spiritSlug}_outoftime.webp`,
+          `assets/${seasonDir}/${spiritSlug}_out-of-time.webp`
+        ] : []),
+        `assets/unreleased/${spiritSlug}_${variantSlug}.webp`,
+        `assets/${seasonDir}/${cleanSlug}_${variantSlug}.webp`,
+        `assets/unreleased/${cleanSlug}_${variantSlug}.webp`,
+        `${spiritSlug}_${variantSlug}.webp`
+      ];
+
+      let step = 0;
+      function tryNext() {
+        if (step < fallbacks.length) {
+          const nextSrc = fallbacks[step++];
+          imgEl.onerror = tryNext;
+          imgEl.src = nextSrc;
+        } else {
+          imgEl.onerror = null;
+          imgEl.style.display = 'none';
+          const slot = imgEl.parentElement;
+          if (slot && !slot.querySelector('.fallback-placeholder')) {
+            const ph = document.createElement('span');
+            ph.className = 'fallback-placeholder';
+            ph.innerHTML = '👁️';
+            ph.style.cssText = 'font-size: 1.5rem; opacity: 0.3; margin: auto;';
+            slot.appendChild(ph);
+          }
+        }
+      }
+      tryNext();
+    }
+
+    function renderHorizontalVariantView(container, variantName, overrideStatusFilter) {
+      const spirits = getSpiritsList();
+      const searchVal = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const rarityFilter = document.getElementById('rarity-filter')?.value || 'all';
+      const statusFilter = overrideStatusFilter !== undefined ? overrideStatusFilter : (document.getElementById('status-filter')?.value || 'all');
+
+      const badgeClass = getVariantBadgeClass(variantName);
+      const variantSlug = VARIANT_SLUGS[variantName] || variantName.toLowerCase();
+
+      let matchingSpirits = [];
+
+      spirits.forEach(spirit => {
+        const spiritName = spirit.name || 'Unknown';
+        const spiritNum = spirit._num || '';
+        const fullLabel = `${spiritNum} ${spiritName}`.toLowerCase();
+        const spiritRarity = (spirit.rarity || 'Rare').toLowerCase();
+        const spiritId = spirit.id || spiritName;
+
+        const matchesName = fullLabel.includes(searchVal) || spiritName.toLowerCase().includes(searchVal);
+        const matchesVariant = variantName.toLowerCase().includes(searchVal);
+
+        if (searchVal && !matchesName && !matchesVariant) return;
+        if (rarityFilter !== 'all' && spiritRarity !== rarityFilter.toLowerCase()) return;
+
+        const exists = isVariantExist(spirit, variantName);
+        const inactive = isVariantInactive(spirit, variantName);
+        const currentStatus = userProgress[`${spiritId}_${variantName}`] || 'none';
+
+        if (exists && !inactive && doesStatusMatchFilter(spirit, variantName, currentStatus, statusFilter)) {
+          matchingSpirits.push({ spirit, spiritId, spiritName, spiritNum, spiritRarity, currentStatus });
+        }
+      });
+
+      if (matchingSpirits.length === 0) {
+        container.innerHTML = `
+          <div class="horizontal-view-container">
+            <div class="horizontal-view-header">
+              <h2>
+                <span>Variant:</span>
+                <span class="header-badge ${badgeClass}" onclick="resetVariantFilter()" title="Click to clear">${variantName} ✕</span>
+              </h2>
+              <button class="action-btn btn-clear" onclick="resetVariantFilter()" style="padding: 6px 14px; font-size: 0.82rem;">
+                ⬅️ Back to Full Table
+              </button>
+            </div>
+            <div class="empty-warning" style="text-align:center; padding:40px; color:var(--text-muted);">
+              ⚠️ No spirits available for variant <strong>${variantName}</strong> with current filters.
+            </div>
+          </div>`;
+        return;
+      }
+
+      let html = `
+        <div class="horizontal-view-container">
+          <div class="horizontal-view-header">
+            <h2>
+              <span>Variant:</span>
+              <span class="header-badge ${badgeClass}" onclick="resetVariantFilter()" title="Click to clear filter">${variantName} ✕</span>
+              <span style="font-size: 0.9rem; color: var(--text-muted);">(${matchingSpirits.length} spirits)</span>
+            </h2>
+            <button class="action-btn btn-clear" onclick="resetVariantFilter()" style="padding: 6px 14px; font-size: 0.82rem;">
+              ⬅️ Back to Full Table
+            </button>
+          </div>
+          <div class="horizontal-carousel">
+      `;
+
+      matchingSpirits.forEach(({ spirit, spiritId, spiritName, spiritNum, spiritRarity, currentStatus }) => {
+        const spiritSlug = SPIRIT_SLUGS[spiritName.toLowerCase()] || spiritName.toLowerCase().replace(/\s+/g, '-');
+        const seasonDir = spirit._season || currentTab;
+        const imgPathPrimary = `assets/${seasonDir}/${spiritSlug}_${variantSlug}.webp`;
+        const slotStateClass = `status-${currentStatus}`;
+
+        html += `
+          <div class="horizontal-card ${slotStateClass}" onclick="toggleVariantState('${spiritId}', '${variantName}', this)">
+            ${currentStatus === 'mastered' ? '<span class="mastered-badge"><img src="crown.webp" onerror="this.onerror=null; this.src=\'assets/crown.webp\';" alt="👑"></span>' : ''}
+            <div class="card-top">
+              <span class="badge-variant ${badgeClass}">${variantName}</span>
+              <span class="rarity-pill rarity-${spiritRarity}">${spiritRarity.toUpperCase()}</span>
+            </div>
+            <img class="spirit-main-img" src="${imgPathPrimary}" alt="${spiritName}"
+                 onerror="handleImgError(this, '${seasonDir}', '${spiritSlug}', '${variantSlug}')">
+            <span class="card-title"><span class="spirit-num">${spiritNum}</span>${spiritName}</span>
+          </div>
+        `;
+      });
+
+      html += `
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function renderMatrixTable(container, overrideStatusFilter) {
+      const spirits = getSpiritsList();
+      const activeVariants = getVariantsList();
+
+      if (spirits.length === 0) {
+        container.innerHTML = '<div class="empty-warning" style="text-align:center; padding:40px; color:var(--text-muted);">⚠️ No spirits data loaded yet for this season.</div>';
+        return;
+      }
+
+      const searchVal = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const rarityFilter = document.getElementById('rarity-filter')?.value || 'all';
+      const statusFilter = overrideStatusFilter !== undefined ? overrideStatusFilter : (document.getElementById('status-filter')?.value || 'all');
+
+      let visibleVariants = activeVariants;
+      if (statusFilter !== 'all') {
+        visibleVariants = activeVariants.filter(vName => 
+          spirits.some(spirit => {
+            const status = userProgress[`${spirit.id}_${vName}`] || 'none';
+            return doesStatusMatchFilter(spirit, vName, status, statusFilter);
+          })
+        );
+      }
+
+      let html = `<div class="matrix-grid" style="--col-count: ${visibleVariants.length};">`;
+
+      html += `<div class="matrix-header-cell spirit-col">SPRITE</div>`;
+      visibleVariants.forEach(vName => {
+        const badgeClass = getVariantBadgeClass(vName);
+        html += `<div class="matrix-header-cell"><span class="header-badge ${badgeClass}" onclick="toggleHeaderVariant('${vName}')" title="Filter by ${vName}">${vName}</span></div>`;
+      });
+
+      spirits.forEach(spirit => {
+        const spiritName = spirit.name || 'Unknown';
+        const spiritNum = spirit._num || '';
+        const fullLabel = `${spiritNum} ${spiritName}`.toLowerCase();
+        const spiritRarity = spirit.rarity || 'Rare';
+        const spiritId = spirit.id || spiritName;
+
+        const matchesName = fullLabel.includes(searchVal) || spiritName.toLowerCase().includes(searchVal);
+
+        if (searchVal && !matchesName) return;
+        if (rarityFilter !== 'all' && spiritRarity.toLowerCase() !== rarityFilter.toLowerCase()) return;
+
+        let matchingVariantsCount = 0;
+        visibleVariants.forEach(vName => {
+          const currentStatus = userProgress[`${spiritId}_${vName}`] || 'none';
+          if (doesStatusMatchFilter(spirit, vName, currentStatus, statusFilter)) {
+            matchingVariantsCount++;
+          }
+        });
+
+        if (statusFilter !== 'all' && matchingVariantsCount === 0) return;
+
+        html += `
+          <div class="spirit-info-cell">
+            <div class="spirit-name-row">
+              <span class="spirit-name"><span class="spirit-num">${spiritNum}</span>${spiritName}</span>
+              <div class="spirit-quick-actions">
+                <button class="mini-btn mini-select" title="Select All" onclick="setSpiritState('${spiritId}', 'collected')">
+                  <img src="green.webp" onerror="this.onerror=null; this.src='assets/green.webp'; this.onerror=function(){this.replaceWith('✓');};" alt="✓">
+                </button>
+                <button class="mini-btn mini-master" title="Master All" onclick="setSpiritState('${spiritId}', 'mastered')">
+                  <img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp'; this.onerror=function(){this.replaceWith('👑');};" alt="👑">
+                </button>
+                <button class="mini-btn mini-clear" title="Clear All" onclick="setSpiritState('${spiritId}', 'none')">
+                  <img src="red.webp" onerror="this.onerror=null; this.src='assets/red.webp'; this.onerror=function(){this.replaceWith('✕');};" alt="✕">
+                </button>
+              </div>
+            </div>
+            <span class="rarity-pill rarity-${spiritRarity.toLowerCase()}">${spiritRarity.toUpperCase()}</span>
+          </div>
+        `;
+
+        const spiritSlug = SPIRIT_SLUGS[spiritName.toLowerCase()] || spiritName.toLowerCase().replace(/\s+/g, '-');
+        const seasonDir = spirit._season || currentTab;
+
+        visibleVariants.forEach(vName => {
+          const exists = isVariantExist(spirit, vName);
+          const inactive = isVariantInactive(spirit, vName);
+          const key = `${spiritId}_${vName}`;
+          const currentStatus = userProgress[key] || 'none';
+          const isMatch = doesStatusMatchFilter(spirit, vName, currentStatus, statusFilter);
+
+          if (!isMatch) {
+            html += `<div class="variant-slot empty-cell"></div>`;
+          } else if (!exists && !inactive) {
+            html += `<div class="variant-slot na"></div>`;
+          } else if (inactive) {
+            const variantSlug = VARIANT_SLUGS[vName] || vName.toLowerCase();
+            const imgPathPrimary = `assets/unreleased/${spiritSlug}_${variantSlug}.webp`;
+            html += `
+              <div class="variant-slot status-unreleased">
+                <img src="${imgPathPrimary}" alt="${spiritName}"
+                     onerror="handleImgError(this, '${seasonDir}', '${spiritSlug}', '${variantSlug}')">
+                <span class="unreleased-label">Unreleased</span>
+              </div>
+            `;
+          } else {
+            const variantSlug = VARIANT_SLUGS[vName] || vName.toLowerCase();
+            const imgPathPrimary = `assets/${seasonDir}/${spiritSlug}_${variantSlug}.webp`;
+            const masteredIconHTML = `<span class="mastered-badge"><img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp'; this.onerror=function(){this.replaceWith('👑');};" alt="👑"></span>`;
+
+            const clickAction = `onclick="toggleVariantState('${spiritId}', '${vName}', this)"`;
+            const slotStateClass = `status-${currentStatus}`;
+
+            html += `
+              <div class="variant-slot ${slotStateClass}" ${clickAction}>
+                ${currentStatus === 'mastered' ? masteredIconHTML : ''}
+                <img src="${imgPathPrimary}" alt="${spiritName}"
+                     onerror="handleImgError(this, '${seasonDir}', '${spiritSlug}', '${variantSlug}')">
+              </div>
+            `;
+          }
+        });
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderGardenGallery(container, overrideStatusFilter) {
+      const spirits = getSpiritsList();
+
+      const searchVal = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+      const variantFilter = document.getElementById('variant-filter')?.value || 'all';
+      const rarityFilter = document.getElementById('rarity-filter')?.value || 'all';
+      const statusFilter = overrideStatusFilter !== undefined ? overrideStatusFilter : (document.getElementById('status-filter')?.value || 'all');
+
+      let html = '';
+
+      if (variantFilter !== 'all' || searchVal !== '') {
+        const filterTitle = variantFilter !== 'all' ? variantFilter : searchVal;
+        const badgeClass = getVariantBadgeClass(variantFilter !== 'all' ? variantFilter : 'normal');
+        html += `
+          <div class="horizontal-view-header" style="margin-bottom: 20px;">
+            <h2>
+              <span>Garden Filter:</span>
+              <span class="header-badge ${badgeClass}" onclick="resetVariantFilter()" title="Click to clear filter">${filterTitle} ✕</span>
+            </h2>
+            <button class="action-btn btn-clear" onclick="resetVariantFilter()" style="padding: 6px 14px; font-size: 0.82rem;">
+              ⬅️ Back to Full View
+            </button>
+          </div>
+        `;
+      }
+
+      html += `<div class="garden-gallery-container">`;
+
+      let visibleCardCount = 0;
+
+      spirits.forEach(spirit => {
+        const spiritName = spirit.name || 'Unknown';
+        const spiritNum = spirit._num || '';
+        const fullLabel = `${spiritNum} ${spiritName}`.toLowerCase();
+        const spiritRarity = (spirit.rarity || 'Rare').toLowerCase();
+        const spiritId = spirit.id || spiritName;
+        const seasonDir = spirit._season || 'S3';
+
+        const spiritVariantsList = getSeasonVariants(seasonDir);
+
+        const matchesName = fullLabel.includes(searchVal) || spiritName.toLowerCase().includes(searchVal);
+        const matchesVariantSearch = spiritVariantsList.some(vName => 
+          vName.toLowerCase().includes(searchVal) && isVariantDefined(spirit, vName)
+        );
+
+        if (searchVal && !matchesName && !matchesVariantSearch) return;
+        if (rarityFilter !== 'all' && spiritRarity !== rarityFilter.toLowerCase()) return;
+
+        const validSlots = spiritVariantsList.filter(vName => {
+          const defined = isVariantDefined(spirit, vName);
+          if (!defined) return false;
+
+          const currentStatus = userProgress[`${spiritId}_${vName}`] || 'none';
+          const isMatch = doesStatusMatchFilter(spirit, vName, currentStatus, statusFilter);
+          const matchesVariantFilter = (variantFilter === 'all') || (vName.toLowerCase() === variantFilter.toLowerCase());
+          const matchesSearchExact = !searchVal || matchesName || vName.toLowerCase().includes(searchVal);
+
+          return isMatch && matchesVariantFilter && matchesSearchExact;
+        });
+
+        if (validSlots.length === 0) return;
+
+        visibleCardCount++;
+
+        html += `
+          <div class="garden-card card-rarity-${spiritRarity}">
+            <div class="garden-card-header">
+              <span class="dot dot-${spiritRarity}"></span>
+              <h3><span class="spirit-num">${spiritNum}</span>${spiritName}</h3>
+            </div>
+            <div class="garden-variants-grid">
+        `;
+
+        const spiritSlug = SPIRIT_SLUGS[spiritName.toLowerCase()] || spiritName.toLowerCase().replace(/\s+/g, '-');
+        const seasonPinClass = `season-tag-${seasonDir.toLowerCase()}`;
+        const seasonLabel = getSeasonLabel(seasonDir);
+
+        validSlots.forEach(vName => {
+          const inactive = isVariantInactive(spirit, vName);
+          const currentStatus = userProgress[`${spiritId}_${vName}`] || 'none';
+          const variantSlug = VARIANT_SLUGS[vName] || vName.toLowerCase();
+          const badgeClass = getVariantBadgeClass(vName);
+          const imgPathPrimary = inactive 
+            ? `assets/unreleased/${spiritSlug}_${variantSlug}.webp`
+            : `assets/${seasonDir}/${spiritSlug}_${variantSlug}.webp`;
+            
+          const isObtained = (currentStatus === 'collected' || currentStatus === 'mastered') && !inactive;
+          const isMastered = currentStatus === 'mastered' && !inactive;
+
+          if (inactive) {
+            html += `
+              <div class="garden-vslot bg-variant-${variantSlug.replace(/\s+/g, '-')} status-unreleased">
+                <div class="badge-container">
+                  <span class="badge-variant ${badgeClass}">${vName}</span>
+                  <span class="season-tag ${seasonPinClass}">${seasonLabel}</span>
+                </div>
+                <img src="${imgPathPrimary}" alt="${spiritName}"
+                     onerror="handleImgError(this, '${seasonDir}', '${spiritSlug}', '${variantSlug}')">
+                <span class="unreleased-label">Unreleased</span>
+              </div>
+            `;
+          } else {
+            const clickAttr = isObtained ? `onclick="openSpiritModal('${spiritId}', '${vName}')"` : '';
+            const slotClass = isMastered ? 'mastered' : (isObtained ? 'collected' : 'uncollected-has-img');
+            const bgVariantClass = `bg-variant-${variantSlug.replace(/\s+/g, '-')}`;
+            const crownHTML = isMastered
+              ? `<span class="mastered-badge"><img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp';" alt="👑"></span>`
+              : '';
+
+            html += `
+              <div class="garden-vslot ${bgVariantClass} ${slotClass}" ${clickAttr}>
+                <div class="badge-container">
+                  <span class="badge-variant ${badgeClass}">${vName}</span>
+                  <span class="season-tag ${seasonPinClass}">${seasonLabel}</span>
+                </div>
+                <img src="${imgPathPrimary}" alt="${spiritName}"
+                     onerror="handleImgError(this, '${seasonDir}', '${spiritSlug}', '${variantSlug}')">
+                ${crownHTML}
+              </div>
+            `;
+          }
+        });
+
+        html += `
+            </div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+
+      if (visibleCardCount === 0) {
+        html = `
+          <div class="horizontal-view-header" style="margin-bottom: 20px;">
+            <h2>
+              <span>Garden Filter:</span>
+              <span class="header-badge badge-normal" onclick="resetVariantFilter()" title="Click to clear filter">${variantFilter !== 'all' ? variantFilter : searchVal} ✕</span>
+            </h2>
+            <button class="action-btn btn-clear" onclick="resetVariantFilter()" style="padding: 6px 14px; font-size: 0.82rem;">
+              ⬅️ Back to Full View
+            </button>
+          </div>
+          <div class="empty-warning" style="text-align:center; padding:40px; color:var(--text-muted);">
+            ⚠️ No spirits found matching current filters.
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function toggleVariantState(spiritId, variant, el) {
+      if (currentTab === 'Garden') return;
+
+      const spirits = getSpiritsList();
+      const targetSpirit = spirits.find(s => s.id === spiritId);
+      if (targetSpirit && isVariantInactive(targetSpirit, variant)) return;
+
+      const key = `${spiritId}_${variant}`;
+      const currentState = userProgress[key] || 'none';
+      let nextState = 'none';
+
+      if (currentState === 'none') {
+        nextState = 'collected';
+        userProgress[key] = 'collected';
+      } else if (currentState === 'collected') {
+        nextState = 'mastered';
+        userProgress[key] = 'mastered';
+      } else {
+        delete userProgress[key];
+      }
+
+      saveProgress();
+
+      const targetSlot = el || (event && event.currentTarget);
+      if (targetSlot) {
+        targetSlot.classList.remove('status-none', 'status-collected', 'status-mastered');
+        targetSlot.classList.add(`status-${nextState}`);
+
+        let crownBadge = targetSlot.querySelector('.mastered-badge');
+        if (nextState === 'mastered') {
+          if (!crownBadge) {
+            crownBadge = document.createElement('span');
+            crownBadge.className = 'mastered-badge';
+            crownBadge.innerHTML = `<img src="crown.webp" onerror="this.onerror=null; this.src='assets/crown.webp';" alt="👑">`;
+            targetSlot.appendChild(crownBadge);
+          }
+        } else if (crownBadge) {
+          crownBadge.remove();
+        }
+      } else {
+        invalidateAllPanels();
+        renderActiveTab();
+      }
+    }
+
+    function setSpiritState(spiritId, targetState) {
+      const spirits = getSpiritsList();
+      const targetSpirit = spirits.find(s => s.id === spiritId);
+      if (!targetSpirit) return;
+
+      const variantsList = getSeasonVariants(targetSpirit._season || 'S3');
+
+      variantsList.forEach(vName => {
+        if (isVariantExist(targetSpirit, vName) && !isVariantInactive(targetSpirit, vName)) {
+          if (targetState === 'none') {
+            delete userProgress[`${spiritId}_${vName}`];
+          } else {
+            userProgress[`${spiritId}_${vName}`] = targetState;
+          }
+        }
+      });
+
+      saveProgress();
+      invalidateAllPanels();
+      renderActiveTab();
+    }
+
+    function selectAllCurrentTab() { setTabState('collected'); }
+    function masterAllCurrentTab() { setTabState('mastered'); }
+    function clearAllCurrentTab() {
+      const spirits = getSpiritsList();
+      spirits.forEach(spirit => {
+        const variantsList = getSeasonVariants(spirit._season || 'S3');
+        variantsList.forEach(vName => {
+          delete userProgress[`${spirit.id}_${vName}`];
+        });
+      });
+      saveProgress();
+      invalidateAllPanels();
+      renderActiveTab();
+    }
+
+    function setTabState(targetState) {
+      const spirits = getSpiritsList();
+      spirits.forEach(spirit => {
+        const variantsList = getSeasonVariants(spirit._season || 'S3');
+        variantsList.forEach(vName => {
+          if (isVariantExist(spirit, vName) && !isVariantInactive(spirit, vName)) {
+            userProgress[`${spirit.id}_${vName}`] = targetState;
+          }
+        });
+      });
+      saveProgress();
+      invalidateAllPanels();
+      renderActiveTab();
+    }
+
+    function openSpiritModal(spiritId, variantName) {
+      const spirits = getSpiritsList();
+      const spirit = spirits.find(s => s.id === spiritId);
+      if (!spirit) return;
+
+      const season = spirit._season || 'S3';
+      const spiritName = spirit.name;
+      const spiritNum = spirit._num || '#1';
+      const spiritRarity = (spirit.rarity || 'Rare').toLowerCase();
+      const spiritSlug = SPIRIT_SLUGS[spiritName.toLowerCase()] || spiritName.toLowerCase().replace(/\s+/g, '-');
+      const variantSlug = VARIANT_SLUGS[variantName] || variantName.toLowerCase();
+      const currentStatus = userProgress[`${spiritId}_${variantName}`] || 'none';
+
+      const imgPathPrimary = `assets/${season}/${spiritSlug}_${variantSlug}.webp`;
+      const borderColor = VARIANT_BORDER_COLORS[variantSlug] || "#94A3B8";
+      const rarityGlow = RARITY_GLOW_COLORS[spiritRarity] || "rgba(148, 163, 184, 0.35)";
+
+      const modalContent = document.getElementById('modal-card-content');
+      modalContent.style.borderColor = `${borderColor}66`;
+      modalContent.style.boxShadow = `0 28px 70px rgba(0, 0, 0, 0.88), 0 0 42px ${rarityGlow}`;
+
+      const glowEl = document.getElementById('modal-img-glow');
+      if (glowEl) {
+        glowEl.style.background = `radial-gradient(circle, ${borderColor} 0%, transparent 72%)`;
+      }
+
+      // Title (matches Fortnite's "WATER SPRITE" / "GOLD WATER SPRITE" style)
+      const baseTitle = (variantName === 'Normal')
+        ? spiritName
+        : `${variantName} ${spiritName}`;
+      const formattedTitle = /sprite$/i.test(baseTitle) ? baseTitle : `${baseTitle} Sprite`;
+      document.getElementById('modal-title').textContent = formattedTitle;
+
+      // Badges Row: #Num -> Rarity -> Variant -> Season -> Mastered (only if mastered, without Lvl; no Unvaulted)
+      document.getElementById('modal-num-badge').textContent = spiritNum;
+
+      const modalRarityBadge = document.getElementById('modal-rarity-badge');
+      modalRarityBadge.textContent = (spirit.rarity || 'Rare').toUpperCase();
+      modalRarityBadge.className = `rarity-pill rarity-${spiritRarity}`;
+
+      const modalVariantBadge = document.getElementById('modal-variant-badge');
+      modalVariantBadge.textContent = variantName.toUpperCase();
+      modalVariantBadge.className = `badge-variant ${getVariantBadgeClass(variantName)}`;
+
+      const modalSeasonBadge = document.getElementById('modal-season');
+      modalSeasonBadge.textContent = getSeasonLabel(season);
+      modalSeasonBadge.className = `modal-season-badge modal-season-${season.toLowerCase()}`;
+
+      const masteredBadge = document.getElementById('modal-mastered-badge');
+      masteredBadge.style.display = (currentStatus === 'mastered') ? 'inline-flex' : 'none';
+
+      // Image
+      const imgEl = document.getElementById('modal-img');
+      imgEl.style.display = 'block';
+      imgEl.src = imgPathPrimary;
+      imgEl.onerror = function() {
+        handleImgError(this, season, spiritSlug, variantSlug);
+      };
+
+      // Desc Name (hidden if empty)
+      const skillEl = document.getElementById('modal-skill-name');
+      const descName = (spirit.desc_name || spirit.skill_name || '').trim();
+      skillEl.textContent = descName;
+      skillEl.style.display = descName ? 'block' : 'none';
+
+      // Spirit Description (NO levels list)
+      const descMainEl = document.getElementById('modal-desc-main');
+      const mainDesc = (spirit.desc_sprite || '').trim();
+      descMainEl.textContent = mainDesc;
+      descMainEl.style.display = mainDesc ? 'block' : 'none';
+
+      const descSubEl = document.getElementById('modal-desc-sub');
+      const subDesc = (spirit.desc_level || '').trim();
+      descSubEl.textContent = subDesc;
+      descSubEl.style.display = subDesc ? 'block' : 'none';
+
+      // Variant Description below spirit description
+      const variantBox = document.getElementById('modal-variant-desc-box');
+      const variantTitle = document.getElementById('modal-variant-desc-title');
+      const variantText = document.getElementById('modal-variant-desc-text');
+
+      const customVariantDesc =
+        spirit.variants?.[variantName]?.desc ||
+        (typeof IS1_VARIANT_DESCRIPTIONS !== 'undefined' && IS1_VARIANT_DESCRIPTIONS[variantName]) ||
+        VARIANT_DESCRIPTIONS[variantName] ||
+        "Standard Sprite Variant.";
+
+      variantBox.style.borderLeftColor = borderColor;
+      variantTitle.style.color = borderColor;
+      variantTitle.textContent = `${variantName} Variant`;
+      variantText.textContent = customVariantDesc;
+
+      document.getElementById('spirit-modal').classList.add('active');
+    }
+
+    function closeModal(event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      document.getElementById('spirit-modal').classList.remove('active');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('spirit-modal');
+        if (modal && modal.classList.contains('active')) {
+          closeModal();
+        }
+      }
+    });
+
+    async function exportCard() {
+      let captureScope = document.getElementById('capture-scope')?.value || 'all';
+      if (currentTab === 'Garden') captureScope = 'all';
+
+      let filterOverride = 'all';
+      if (captureScope === 'collected') filterOverride = 'collected';
+      if (captureScope === 'uncollected') filterOverride = 'none';
+      if (captureScope === 'mastered') filterOverride = 'mastered';
+      if (captureScope === 'not-mastered') filterOverride = 'not-mastered';
+
+      const savedZoom = currentZoom;
+      resetZoom();
+
+      invalidateAllPanels();
+      renderActiveTab(filterOverride);
+
+      const captureElement = document.getElementById('capture-area-container');
+      const btn = document.querySelector('.btn-export');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '⏳ Processing...';
+      btn.disabled = true;
+
+      captureElement.classList.add('is-capturing');
+
+      await new Promise(resolve => setTimeout(resolve, 80));
+
+      try {
+        if (typeof html2canvas !== 'undefined') {
+          const canvas = await html2canvas(captureElement, { 
+            scale: 1.2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#0C0A14'
+          });
+
+          const link = document.createElement('a');
+          link.download = `spirits-${currentTab.toLowerCase()}-${captureScope}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        } else {
+          alert('html2canvas.min.js is not loaded properly.');
+        }
+      } catch (err) {
+        console.error("Capture Export Error:", err);
+      } finally {
+        captureElement.classList.remove('is-capturing');
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+
+        currentZoom = savedZoom;
+        invalidateAllPanels();
+        renderActiveTab();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const searchInput = document.getElementById('search-input');
+      if (searchInput) searchInput.value = '';
+
+      const savedTab = localStorage.getItem('fortnite_spirits_tab') || 'S3';
+      const savedVariant = localStorage.getItem('fortnite_spirits_variant') || 'all';
+      const savedRarity = localStorage.getItem('fortnite_spirits_rarity') || 'all';
+      const savedStatus = localStorage.getItem('fortnite_spirits_status') || 'all';
+      const savedScope = localStorage.getItem('fortnite_spirits_capture_scope') || 'all';
+
+      if (document.getElementById('variant-filter')) document.getElementById('variant-filter').value = savedVariant;
+      if (document.getElementById('rarity-filter')) document.getElementById('rarity-filter').value = savedRarity;
+      if (document.getElementById('status-filter')) document.getElementById('status-filter').value = savedStatus;
+      if (document.getElementById('capture-scope')) document.getElementById('capture-scope').value = savedScope;
+
+      switchTab(savedTab);
+      applyZoom();
+    });
+  </script>
+</body>
+</html>

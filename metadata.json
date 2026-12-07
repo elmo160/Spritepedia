@@ -1,0 +1,6 @@
+{
+  "name": "Spritepedia",
+  "description": "Fortnite Spirits collection tracker across Chapter 7 Seasons and Sprite Garden.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

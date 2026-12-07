@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+:root {
+  --bg-color: #0C0A14;
+  --panel-bg: #151221;
+  --card-bg: #1D182B;
+  --border-color: #35263A;
+  --text-color: #F4F1DE;
+  --text-muted: #9CA3C2;
+  --accent-color: #E07A5F;
+  --accent-glow: rgba(224, 122, 95, 0.35);
+  --owned-color: #4E9F3D;
+  --mastered-color: #FFD700;
+}
+
+.theme-ch7s3 {
+  --bg-color: #0C0A14;
+  --panel-bg: #151221;
+  --card-bg: #1D182B;
+  --border-color: #35263A;
+  --accent-color: #E07A5F;
+  --accent-glow: rgba(224, 122, 95, 0.32);
+}
+
+.theme-ch7s4 {
+  --bg-color: #0A0816;
+  --panel-bg: #110E24;
+  --card-bg: #191433;
+  --border-color: #311F54;
+  --accent-color: #9D4EDD;
+  --accent-glow: rgba(157, 78, 221, 0.32);
+}
+
+.theme-ch7s5 {
+  --bg-color: #060B14;
+  --panel-bg: #0D1527;
+  --card-bg: #142038;
+  --border-color: #1E2D4A;
+  --accent-color: #D4AF37;
+  --accent-glow: rgba(212, 175, 55, 0.32);
+}
+
+.theme-is1 {
+  --bg-color: #090817;
+  --panel-bg: #110F29;
+  --card-bg: #18153B;
+  --border-color: #2E2663;
+  --accent-color: #7C3AED;
+  --accent-glow: rgba(124, 58, 237, 0.36);
+}
+
+.theme-garden {
+  --bg-color: #06120E;
+  --panel-bg: #0B1C17;
+  --card-bg: #122922;
+  --border-color: #194539;
+  --accent-color: #10B981;
+  --accent-glow: rgba(16, 185, 129, 0.32);
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease;
+}
+
+.font-display {
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Variant Badges */
+.badge-normal { background: linear-gradient(135deg, #475569, #64748B); color: #F8FAFC; }
+.badge-gold { background: linear-gradient(135deg, #FFB300, #F57F17); color: #0F172A; }
+.badge-fortune { background: linear-gradient(135deg, #B91C1C, #EF4444, #F59E0B); color: #FFF; }
+.badge-cursed { background: linear-gradient(135deg, #059669, #0284C7, #4B5563); color: #FFF; }
+.badge-gummy { background: linear-gradient(135deg, #FF4081, #F50057); color: #FFF; }
+.badge-galaxy { background: linear-gradient(135deg, #7C4DFF, #4C1D95); color: #FFF; }
+.badge-holo { background: linear-gradient(135deg, #00E676, #00B0FF); color: #0F172A; }
+.badge-cube { background: linear-gradient(135deg, #AA00FF, #4A148C); color: #FFF; }
+.badge-gem { background: linear-gradient(135deg, #F8FAFC, #94A3B8); color: #0F172A; }
+.badge-quack { background: linear-gradient(135deg, #E9D5FF, #A855F7); color: #2E1065; }
+.badge-cheat { background: linear-gradient(135deg, #00E676, #00C853); color: #0F172A; }
+.badge-hacker { background: linear-gradient(135deg, #3A86FF, #7209B7); color: #FFF; }
+.badge-bounty { background: linear-gradient(135deg, #E040FB, #6A00F4); color: #FFF; }
+.badge-trick { background: linear-gradient(135deg, #FF6D00, #DD2C00); color: #FFF; }
+.badge-out { background: linear-gradient(135deg, #0EA5E9, #8B5CF6, #EC4899); color: #FFF; }
+.badge-infinite { background: linear-gradient(135deg, #3B82F6, #8B5CF6, #EC4899); color: #FFF; }
+
+/* Rarity tags & Garden container backgrounds */
+.rarity-pill-rare { background-color: rgba(30, 64, 175, 0.55); color: #93C5FD; border: 1px solid #2563EB; }
+.rarity-pill-epic { background-color: rgba(107, 33, 168, 0.55); color: #E9D5FF; border: 1px solid #9333EA; }
+.rarity-pill-legendary { background-color: rgba(154, 52, 18, 0.55); color: #FED7AA; border: 1px solid #EA580C; }
+.rarity-pill-mythic { background-color: rgba(161, 98, 7, 0.55); color: #FEF08A; border: 1px solid #EAB308; }
+
+.garden-card-rare {
+  background: linear-gradient(180deg, rgba(0, 114, 255, 0.16) 0%, rgba(11, 20, 28, 0.94) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 114, 255, 0.18);
+}
+
+.garden-card-epic {
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.16) 0%, rgba(14, 15, 29, 0.94) 100%);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(168, 85, 247, 0.18);
+}
+
+.garden-card-legendary {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.16) 0%, rgba(20, 14, 14, 0.94) 100%);
+  border: 1px solid rgba(249, 115, 22, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(249, 115, 22, 0.18);
+}
+
+.garden-card-mythic {
+  background: linear-gradient(180deg, rgba(234, 179, 8, 0.16) 0%, rgba(20, 17, 10, 0.94) 100%);
+  border: 1px solid rgba(234, 179, 8, 0.48);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(234, 179, 8, 0.2);
+}
+
+/* Garden Variant Slot 3rd Background: Gray for Normal, Rainbow + variant shade for Variants */
+.garden-slot-bg-normal {
+  background: radial-gradient(circle at center, rgba(148, 163, 184, 0.24) 0%, rgba(30, 41, 59, 0.72) 65%, rgba(15, 23, 42, 0.94) 100%);
+}
+
+.garden-slot-bg-variant {
+  background:
+    radial-gradient(circle at center, var(--slot-variant-tint, rgba(168, 85, 247, 0.25)) 0%, rgba(15, 18, 32, 0.88) 70%),
+    linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.18), rgba(59, 130, 246, 0.18), rgba(168, 85, 247, 0.18));
+}
+
+/* Rainbow border for Owned non-normal variants in Garden */
+.garden-border-rainbow {
+  background-color: #0E1222;
+  border: 2px solid transparent;
+  background-image:
+    radial-gradient(circle at center, var(--slot-variant-tint, rgba(139, 92, 246, 0.28)) 0%, #0C101E 72%),
+    linear-gradient(135deg, #FF4D6D, #FFB703, #06D6A0, #3A86FF, #9B5DE5, #FF4D6D);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.35);
+}
+
+.garden-border-normal-owned {
+  border: 2px solid #94A3B8;
+  box-shadow: 0 0 12px rgba(148, 163, 184, 0.25);
+}
+
+.garden-border-mastered {
+  border: 2px solid #FFD700;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.55), inset 0 0 10px rgba(255, 215, 0, 0.18);
+}
+
+/* Rainbow variant description box in Garden Modal */
+.modal-variant-rainbow {
+  border: 1px solid transparent;
+  background-image:
+    linear-gradient(180deg, rgba(16, 20, 38, 0.96), rgba(12, 15, 29, 0.98)),
+    linear-gradient(120deg, #FF4D6D, #FFB703, #06D6A0, #3A86FF, #A855F7);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.modal-variant-normal {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+/* Season modal backdrop colors (4th background in Garden) */
+.modal-backdrop-ch7s3 {
+  background: radial-gradient(circle at 30% 35%, rgba(224, 122, 95, 0.42) 0%, rgba(35, 16, 28, 0.88) 55%, rgba(10, 8, 16, 0.95) 100%);
+}
+.modal-backdrop-ch7s4 {
+  background: radial-gradient(circle at 30% 35%, rgba(157, 78, 221, 0.45) 0%, rgba(27, 15, 58, 0.9) 55%, rgba(9, 7, 20, 0.96) 100%);
+}
+.modal-backdrop-ch7s5 {
+  background: radial-gradient(circle at 30% 35%, rgba(212, 175, 55, 0.36) 0%, rgba(13, 28, 56, 0.9) 55%, rgba(5, 10, 20, 0.96) 100%);
+}
+.modal-backdrop-is1 {
+  background: radial-gradient(circle at 30% 35%, rgba(109, 40, 217, 0.52) 0%, rgba(30, 18, 74, 0.9) 55%, rgba(8, 6, 22, 0.96) 100%);
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-modal-enter {
+  animation: modalEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes spriteHoverFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-sprite-float {
+  animation: spriteHoverFloat 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sprite-float,
+  .animate-modal-enter {
+    animation: none;
+  }
+}

@@ -29,6 +29,7 @@ const LEGACY_TAB_MAP: Record<string, TabKey> = {
   S5: 'CH7S5',
   IS1: 'IS1',
   Garden: 'Garden',
+  Deck: 'Garden',
 };
 
 export function migrateTabKey(raw: string | null): TabKey {
@@ -72,6 +73,23 @@ export function isVariantActive(spirit: Spirit, variantName: string): boolean {
 
 export function getActiveVariantsForSpirit(spirit: Spirit): string[] {
   return SEASON_VARIANTS[spirit.season].filter((vName) => isVariantActive(spirit, vName));
+}
+
+export function spiritMatchesTextQuery(spirit: Spirit, rawQuery: string): boolean {
+  const query = rawQuery.toLowerCase().trim();
+  if (!query) return true;
+  const fullLabel = `${spirit.num} ${spirit.name}`.toLowerCase();
+  return (
+    fullLabel.includes(query) ||
+    spirit.id.toLowerCase().includes(query) ||
+    String(spirit.order) === query
+  );
+}
+
+export function variantMatchesTextQuery(variantName: string, rawQuery: string): boolean {
+  const query = rawQuery.toLowerCase().trim();
+  if (!query) return false;
+  return variantName.toLowerCase().includes(query);
 }
 
 export function getSpiritState(
@@ -165,7 +183,3 @@ export function getEffectiveSummonCost(rawCost: string, isMastered: boolean): st
   return finalValue.toLocaleString('en-US');
 }
 
-export function getDefaultNewSpiritIds(season: SeasonKey): string[] {
-  if (season !== 'IS1') return [];
-  return SPIRITS_BY_SEASON.IS1.filter((s) => s.isNew).map((s) => s.id);
-}

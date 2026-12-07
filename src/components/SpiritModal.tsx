@@ -20,13 +20,6 @@ interface SpiritModalProps {
   onClose: () => void;
 }
 
-const SEASON_BACKDROP: Record<SeasonKey, string> = {
-  CH7S3: 'modal-backdrop-ch7s3',
-  CH7S4: 'modal-backdrop-ch7s4',
-  CH7S5: 'modal-backdrop-ch7s5',
-  IS1: 'modal-backdrop-is1',
-};
-
 const SEASON_PILL_STYLE: Record<SeasonKey, string> = {
   CH7S3: 'text-[#FF9E80] bg-[#E07A5F]/20 border border-[#E07A5F]/50',
   CH7S4: 'text-[#E0AAFF] bg-[#9D4EDD]/20 border border-[#9D4EDD]/50',
@@ -61,7 +54,7 @@ export function SpiritModal({
   const effectiveCost = getEffectiveSummonCost(rawCost, isMastered);
 
   const displayTitle = isNormal ? spirit.name : `${variantName} ${spirit.name}`;
-  const variantDesc = VARIANT_DESCRIPTIONS[variantName] ?? 'Standard Sprite Variant.';
+  const variantDesc = VARIANT_DESCRIPTIONS[variantName] ?? 'Standard Sprite.';
 
   return (
     <div
@@ -69,26 +62,19 @@ export function SpiritModal({
       aria-modal="true"
       aria-labelledby="spirit-modal-title"
       onClick={onClose}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center p-5 backdrop-blur-xl ${SEASON_BACKDROP[spirit.season]}`}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 sm:p-5 bg-black/30 backdrop-blur-xl"
     >
-      {/* Main Fortnite-style obsidian showcase container */}
+      {/* Pure black Fortnite-inspired showcase card */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-enter w-full max-w-[790px] rounded-2xl bg-[#0A0D19]/92 border border-white/14 shadow-[0_28px_80px_rgba(0,0,0,0.85)] px-7 py-8 sm:px-10 sm:py-9 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-7 items-center"
+        className="animate-modal-enter relative w-full max-w-[820px] rounded-2xl bg-[#07070B]/95 border border-white/12 shadow-[0_32px_90px_rgba(0,0,0,0.92)] px-6 py-7 sm:px-10 sm:py-9 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6 md:gap-8 items-center"
       >
-        {/* Left Column: Large floating sprite + [ESC] CLOSE */}
-        <div className="flex flex-col items-center justify-between gap-6 h-full">
-          <div className="relative w-[200px] h-[200px] sm:w-[225px] sm:h-[225px] flex items-center justify-center my-auto">
+        {/* Left Column: Floating sprite + [ESC] CLOSE */}
+        <div className="flex flex-col items-center justify-between gap-5 h-full">
+          <div className="relative w-[170px] h-[170px] sm:w-[220px] sm:h-[220px] flex items-center justify-center my-auto">
             <div
-              className="absolute inset-4 rounded-full blur-2xl opacity-55 pointer-events-none"
-              style={{
-                background: isNormal
-                  ? 'radial-gradient(circle, rgba(148,163,184,0.55) 0%, transparent 72%)'
-                  : 'radial-gradient(circle, rgba(168,85,247,0.5) 0%, rgba(56,189,248,0.35) 50%, transparent 75%)',
-              }}
-              aria-hidden="true"
-            />
-            <div className="animate-sprite-float relative z-10">
+              className="animate-sprite-float relative z-10 w-full h-full flex items-center justify-center"
+            >
               <SpriteArt
                 spiritId={spirit.id}
                 spiritName={spirit.name}
@@ -96,7 +82,7 @@ export function SpiritModal({
                 season={spirit.season}
                 variantName={variantName}
                 rarity={spirit.rarity}
-                className="w-[185px] h-[185px] sm:w-[210px] sm:h-[210px]"
+                className="w-[165px] h-[165px] sm:w-[208px] sm:h-[208px]"
                 fallbackSize="lg"
               />
             </div>
@@ -105,61 +91,63 @@ export function SpiritModal({
           <button
             type="button"
             onClick={onClose}
-            className="self-center md:self-start inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/14 hover:bg-white/22 border border-white/18 text-white text-xs font-extrabold tracking-wider uppercase transition-colors cursor-pointer"
+            className="self-center md:self-start inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#52607A]/60 hover:bg-[#52607A]/85 border border-white/15 text-white font-fortnite font-extrabold text-sm tracking-wider uppercase transition-colors cursor-pointer"
           >
-            <span className="px-1.5 py-0.5 rounded bg-white text-slate-950 text-[10px] font-black leading-none">
+            <span className="px-1.5 py-0.5 rounded bg-white text-slate-950 text-[11px] font-black leading-none not-italic">
               ESC
             </span>
             <span>CLOSE</span>
           </button>
         </div>
 
-        {/* Right Column: Title, compact Fortnite tags row, skill name, sprite desc, variant desc */}
-        <div className="flex flex-col items-center md:items-start text-center md:text-left gap-3">
+        {/* Right Column: Fortnite Condensed Italic Title, Tags, Skill & Variant Box */}
+        <div className="flex flex-col items-center md:items-start text-center md:text-left gap-3 pb-7 md:pb-6">
           <h2
             id="spirit-modal-title"
-            className="font-display font-black text-3xl sm:text-[2.25rem] uppercase tracking-wide text-white leading-none"
+            className="font-fortnite italic font-black text-4xl sm:text-[2.75rem] uppercase tracking-wide text-white leading-none"
           >
             {displayTitle}
           </h2>
 
-          {/* Tags row: #Num · Rarity · Variant · Season · Mastered (NO Unvaulted, NO Lvl) */}
+          {/* Tags row: #Num · Rarity · Variant · Season · Mastered */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-            <span className="font-mono-tabular px-2 py-0.5 rounded bg-slate-100 text-slate-950 text-xs font-black tracking-tight">
+            <span className="font-fortnite italic font-black px-2.5 py-0.5 rounded-sm bg-white text-slate-950 text-sm tracking-wide -skew-x-12">
               {spirit.num}
             </span>
             <span
-              className={`px-2.5 py-0.5 rounded text-[11px] font-black uppercase tracking-wider rarity-pill-${spirit.rarity.toLowerCase()}`}
+              className={`font-fortnite italic font-black px-2.5 py-0.5 rounded-sm text-sm uppercase tracking-wider -skew-x-12 rarity-pill-${spirit.rarity.toLowerCase()}`}
             >
               {spirit.rarity}
             </span>
             <span
-              className={`px-2.5 py-0.5 rounded text-[11px] font-black uppercase tracking-wider ${getVariantBadgeClass(variantName)}`}
+              className={`font-fortnite italic font-black px-2.5 py-0.5 rounded-sm text-sm uppercase tracking-wider -skew-x-12 ${
+                isNormal ? getVariantBadgeClass(variantName) : 'rainbow-especial-pill'
+              }`}
             >
               {variantName}
             </span>
             <span
-              className={`px-2 py-0.5 rounded text-[11px] font-extrabold tracking-wide ${SEASON_PILL_STYLE[spirit.season]}`}
+              className={`font-fortnite italic font-extrabold px-2.5 py-0.5 rounded-sm text-sm tracking-wide -skew-x-12 ${SEASON_PILL_STYLE[spirit.season]}`}
             >
               {seasonLabel}
             </span>
             {isMastered && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 text-[11px] font-black uppercase tracking-wider shadow-[0_0_12px_rgba(251,191,36,0.45)]">
+              <span className="font-fortnite italic font-black inline-flex items-center gap-1 px-2.5 py-0.5 rounded-sm bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 text-sm uppercase tracking-wider -skew-x-12 shadow-[0_0_12px_rgba(251,191,36,0.45)]">
                 <span>MASTERED</span>
-                <Crown className="w-3.5 h-3.5 stroke-[2.5]" />
+                <Crown className="w-3.5 h-3.5 stroke-[2.5] skew-x-12" />
               </span>
             )}
           </div>
 
           {/* Desc. Name */}
           {spirit.skill_name && (
-            <p className="text-base font-bold text-slate-100 mt-0.5">
+            <p className="text-base sm:text-lg font-bold text-white mt-0.5">
               {spirit.skill_name}
             </p>
           )}
 
           {/* Desc. Sprite & Desc. Level */}
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             {spirit.desc_sprite && (
               <p className="text-sm sm:text-[15px] font-medium text-slate-200 leading-relaxed whitespace-pre-line">
                 {spirit.desc_sprite}
@@ -172,36 +160,36 @@ export function SpiritModal({
             )}
           </div>
 
-          {/* Variant Description Box (Gray for Normal, Rainbow for Variants) */}
+          {/* Variant Description Box: ONLY variantName (no "Variant" suffix), img1 pastel rainbow */}
           <div
             className={`w-full rounded-xl px-4 py-3 mt-1 text-left ${isNormal ? 'modal-variant-normal' : 'modal-variant-rainbow'}`}
           >
-            <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="mb-1">
               <span
-                className={`text-[11px] font-extrabold uppercase tracking-wider ${
-                  isNormal
-                    ? 'text-slate-300'
-                    : 'bg-gradient-to-r from-rose-300 via-amber-200 to-sky-300 bg-clip-text text-transparent'
+                className={`font-fortnite italic font-black text-sm uppercase tracking-wider ${
+                  isNormal ? 'text-slate-300' : 'rainbow-especial-text'
                 }`}
               >
-                {variantName} Variant
+                {variantName}
               </span>
-              {rawCost !== '-' && rawCost !== '0' && (
-                <span className="font-mono-tabular text-[11px] font-semibold text-slate-400">
-                  Dust Cost: <strong className="text-slate-200">{effectiveCost}</strong>
-                  {isMastered && <span className="text-amber-300 ml-1">(50% off)</span>}
-                </span>
-              )}
             </div>
             <p className="text-xs sm:text-[13px] font-medium text-slate-100 leading-snug">
               {variantDesc}
             </p>
           </div>
         </div>
+
+        {/* Bottom-Right Corner: Dust Cost */}
+        {rawCost !== '-' && rawCost !== '0' && (
+          <div className="absolute bottom-4 right-6 sm:bottom-5 sm:right-8 font-mono-tabular text-xs font-semibold text-slate-400">
+            Dust Cost: <strong className="text-slate-100">{effectiveCost}</strong>
+            {isMastered && <span className="text-amber-300 ml-1.5">(50% off)</span>}
+          </div>
+        )}
       </div>
 
-      {/* Explicit dev requirement: Click outside the box to close */}
-      <p className="mt-4 text-xs font-medium text-white/60 tracking-wide select-none">
+      {/* Click outside instruction */}
+      <p className="mt-4 text-xs font-medium text-white/65 tracking-wide select-none">
         Click outside the box to close
       </p>
     </div>

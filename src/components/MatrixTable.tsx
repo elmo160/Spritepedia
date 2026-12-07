@@ -8,6 +8,8 @@ import {
   doesStatusMatchFilter,
   getSpiritState,
   isVariantActive,
+  spiritMatchesTextQuery,
+  variantMatchesTextQuery,
   type CollectionState,
   type ProgressMap,
   type StatusFilter,
@@ -21,6 +23,8 @@ interface MatrixTableProps {
   searchQuery: string;
   rarityFilter: string;
   statusFilter: StatusFilter;
+  customSpiritIds?: string[] | null;
+  readOnly?: boolean;
   onToggleVariant: (spiritId: string, variantName: string) => void;
   onSetSpiritState: (spiritId: string, targetState: CollectionState) => void;
   onSelectHeaderVariant: (variantName: string) => void;
@@ -56,6 +60,8 @@ export function MatrixTable({
   searchQuery,
   rarityFilter,
   statusFilter,
+  customSpiritIds = null,
+  readOnly = false,
   onToggleVariant,
   onSetSpiritState,
   onSelectHeaderVariant,
@@ -64,34 +70,54 @@ export function MatrixTable({
   const seasonVariants = SEASON_VARIANTS[season];
   const query = searchQuery.toLowerCase().trim();
 
-  const visibleVariants =
-    statusFilter === 'all'
-      ? seasonVariants
-      : seasonVariants.filter((vName) =>
-          spirits.some((spirit) => {
-            if (!isVariantActive(spirit, vName)) return false;
-            const state = getSpiritState(progress, spirit.id, vName);
-            return doesStatusMatchFilter(state, statusFilter);
-          }),
-        );
+  const matchingVariantCols = query
+    ? seasonVariants.filter((vName) => variantMatchesTextQuery(vName, query))
+    : [];
+  const anySpiritMatchesByName = query
+    ? spirits.some((spirit) => spiritMatchesTextQuery(spirit, query))
+    : false;
+  const restrictColumnsByQuery =
+    Boolean(query) && !anySpiritMatchesByName && matchingVariantCols.length > 0;
+
+  const baseVariants = restrictColumnsByQuery ? matchingVariantCols : seasonVariants;
 
   const filteredSpirits = spirits.filter((spirit) => {
-    const fullLabel = `${spirit.num} ${spirit.name}`.toLowerCase();
-    if (query && !fullLabel.includes(query) && !spirit.id.toLowerCase().includes(query)) {
+    if (customSpiritIds && !customSpiritIds.includes(spirit.id)) {
       return false;
     }
     if (rarityFilter !== 'all' && spirit.rarity.toLowerCase() !== rarityFilter.toLowerCase()) {
       return false;
     }
+
+    if (query) {
+      const spiritMatch = spiritMatchesTextQuery(spirit, query);
+      const variantMatch = seasonVariants.some(
+        (vName) => isVariantActive(spirit, vName) && variantMatchesTextQuery(vName, query),
+      );
+      if (!spiritMatch && !variantMatch) return false;
+    }
+
     if (statusFilter !== 'all') {
-      const hasMatch = visibleVariants.some((vName) => {
+      const hasMatch = baseVariants.some((vName) => {
         if (!isVariantActive(spirit, vName)) return false;
         return doesStatusMatchFilter(getSpiritState(progress, spirit.id, vName), statusFilter);
       });
       if (!hasMatch) return false;
     }
+
     return true;
   });
+
+  const visibleVariants =
+    statusFilter === 'all'
+      ? baseVariants
+      : baseVariants.filter((vName) =>
+          filteredSpirits.some((spirit) => {
+            if (!isVariantActive(spirit, vName)) return false;
+            const state = getSpiritState(progress, spirit.id, vName);
+            return doesStatusMatchFilter(state, statusFilter);
+          }),
+        );
 
   if (filteredSpirits.length === 0 || visibleVariants.length === 0) {
     return (
@@ -102,35 +128,38 @@ export function MatrixTable({
         <p className="text-sm text-[var(--text-muted)]">
           Try clearing your filters or switching to another season tab.
         </p>
-        <button
-          type="button"
-          onClick={onResetFilters}
-          className="mt-2 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--accent-color)] text-white hover:opacity-90 transition-opacity cursor-pointer"
-        >
-          Reset Filters
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="mt-2 px-4 py-2 rounded-lg text-xs font-bold bg-[var(--accent-color)] text-white hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        )}
       </div>
     );
   }
 
   return (
     <div
-      className="grid gap-3 items-center"
+      className="grid gap-2.5 sm:gap-3 items-center min-w-max"
       style={{
-        gridTemplateColumns: `230px repeat(${visibleVariants.length}, minmax(108px, 1fr))`,
+        gridTemplateColumns: `minmax(185px, 230px) repeat(${visibleVariants.length}, minmax(88px, 1fr))`,
       }}
     >
       {/* Header Row */}
-      <div className="pl-3 py-2 text-xs font-extrabold tracking-widest uppercase text-[var(--text-muted)]">
+      <div className="pl-2 sm:pl-3 py-2 text-xs font-extrabold tracking-widest uppercase text-[var(--text-muted)]">
         Sprite
       </div>
       {visibleVariants.map((vName) => (
         <div key={vName} className="flex items-center justify-center py-1">
           <button
             type="button"
+            disabled={readOnly}
             onClick={() => onSelectHeaderVariant(vName)}
             title={`View all ${vName} variants`}
-            className={`w-full py-1.5 px-2.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider text-center shadow-sm hover:-translate-y-0.5 hover:brightness-110 transition-all cursor-pointer whitespace-nowrap truncate ${getVariantBadgeClass(vName)}`}
+            className={`w-full py-1.5 px-2 rounded-md text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-center shadow-sm hover:-translate-y-0.5 hover:brightness-110 transition-all cursor-pointer disabled:cursor-default disabled:hover:translate-y-0 whitespace-nowrap truncate ${getVariantBadgeClass(vName)}`}
           >
             {vName}
           </button>
@@ -141,43 +170,45 @@ export function MatrixTable({
       {filteredSpirits.map((spirit) => (
         <div key={spirit.id} className="contents">
           {/* Spirit Info Column */}
-          <div className="flex flex-col gap-1.5 py-2 px-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-display font-bold text-[15px] text-white leading-tight truncate">
+          <div className="flex flex-col gap-1.5 py-2 px-2">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="font-display font-bold text-sm sm:text-[15px] text-white leading-tight truncate">
                 <span className="font-mono-tabular text-xs font-bold text-[var(--text-muted)] mr-1.5">
                   {spirit.num}
                 </span>
                 {spirit.name}
               </span>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  title={`Mark all active variants of ${spirit.name} as Owned`}
-                  aria-label={`Mark all ${spirit.name} as Owned`}
-                  onClick={() => onSetSpiritState(spirit.id, 'owned')}
-                  className="w-6 h-6 rounded-md bg-emerald-700/80 hover:bg-emerald-600 text-white flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
-                >
-                  <Check className="w-3.5 h-3.5 stroke-[2.75]" />
-                </button>
-                <button
-                  type="button"
-                  title={`Mark all active variants of ${spirit.name} as Mastered`}
-                  aria-label={`Mark all ${spirit.name} as Mastered`}
-                  onClick={() => onSetSpiritState(spirit.id, 'mastered')}
-                  className="w-6 h-6 rounded-md bg-amber-600/85 hover:bg-amber-500 text-slate-950 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
-                >
-                  <Crown className="w-3.5 h-3.5 stroke-[2.5]" />
-                </button>
-                <button
-                  type="button"
-                  title={`Clear all variants of ${spirit.name} to Missing`}
-                  aria-label={`Clear all ${spirit.name} to Missing`}
-                  onClick={() => onSetSpiritState(spirit.id, 'none')}
-                  className="w-6 h-6 rounded-md bg-rose-800/85 hover:bg-rose-700 text-white flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5 stroke-[2.75]" />
-                </button>
-              </div>
+              {!readOnly && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    title={`Mark all active variants of ${spirit.name} as Owned`}
+                    aria-label={`Mark all ${spirit.name} as Owned`}
+                    onClick={() => onSetSpiritState(spirit.id, 'owned')}
+                    className="w-6 h-6 rounded-md bg-emerald-700/80 hover:bg-emerald-600 text-white flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                  </button>
+                  <button
+                    type="button"
+                    title={`Mark all active variants of ${spirit.name} as Mastered`}
+                    aria-label={`Mark all ${spirit.name} as Mastered`}
+                    onClick={() => onSetSpiritState(spirit.id, 'mastered')}
+                    className="w-6 h-6 rounded-md bg-amber-600/85 hover:bg-amber-500 text-slate-950 flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <Crown className="w-3.5 h-3.5 stroke-[2.5]" />
+                  </button>
+                  <button
+                    type="button"
+                    title={`Clear all variants of ${spirit.name} to Missing`}
+                    aria-label={`Clear all ${spirit.name} to Missing`}
+                    onClick={() => onSetSpiritState(spirit.id, 'none')}
+                    className="w-6 h-6 rounded-md bg-rose-800/85 hover:bg-rose-700 text-white flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5 stroke-[2.75]" />
+                  </button>
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 text-[11px] font-bold tracking-wide">
               <span
@@ -192,13 +223,12 @@ export function MatrixTable({
           {visibleVariants.map((vName) => {
             const active = isVariantActive(spirit, vName);
 
-            // Requirement 1: Unavailable / Unreleased / Not Exist are hidden like N/A
             if (!active) {
               return (
                 <div
                   key={`${spirit.id}-${vName}`}
                   aria-hidden="true"
-                  className="h-[112px] rounded-xl bg-black/20 border border-dashed border-white/10 opacity-40"
+                  className="h-[92px] sm:h-[110px] rounded-xl bg-black/20 border border-dashed border-white/10 opacity-40"
                 />
               );
             }
@@ -211,7 +241,7 @@ export function MatrixTable({
                 <div
                   key={`${spirit.id}-${vName}`}
                   aria-hidden="true"
-                  className="h-[112px] rounded-xl bg-transparent"
+                  className="h-[92px] sm:h-[110px] rounded-xl bg-transparent"
                 />
               );
             }
@@ -230,10 +260,11 @@ export function MatrixTable({
               <button
                 key={`${spirit.id}-${vName}`}
                 type="button"
+                disabled={readOnly}
                 onClick={() => onToggleVariant(spirit.id, vName)}
                 aria-label={`${spirit.name} ${vName} (${stateLabel}) — click to cycle status`}
                 title={`${spirit.name} · ${vName} (${stateLabel})`}
-                className={`relative h-[112px] rounded-xl flex flex-col items-center justify-center p-2 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer select-none overflow-hidden ${stateStyles}`}
+                className={`relative h-[92px] sm:h-[110px] rounded-xl flex flex-col items-center justify-center p-2 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer disabled:cursor-default disabled:hover:translate-y-0 select-none overflow-hidden ${stateStyles}`}
               >
                 {state === 'mastered' && (
                   <span
@@ -258,7 +289,7 @@ export function MatrixTable({
                   season={spirit.season}
                   variantName={vName}
                   rarity={spirit.rarity}
-                  className="w-[74px] h-[74px]"
+                  className="w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] shrink-0"
                   fallbackSize="sm"
                 />
               </button>

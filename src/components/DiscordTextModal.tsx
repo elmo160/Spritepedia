@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, X } from 'lucide-react';
 import { SPIRITS_BY_SEASON, TABS, type SeasonKey } from '../data/spiritsData';
 import {
+  DISCORD_GRID_MAX_LINES,
   DISCORD_MAX_LINES,
   generateDiscordText,
   type DiscordFormat,
@@ -9,7 +10,6 @@ import {
 } from '../utils/discordExport';
 import {
   getActiveVariantsForSpirit,
-  getDefaultNewSpiritIds,
   getSpiritState,
   type ProgressMap,
 } from '../utils/trackerLogic';
@@ -33,17 +33,12 @@ export function DiscordTextModal({
   const [scope, setScope] = useState<DiscordScope>('all');
   const [format, setFormat] = useState<DiscordFormat>('discord-safe');
   const [customSelectedIds, setCustomSelectedIds] = useState<string[]>(() =>
-    seasonSpirits.slice(0, 9).map((s) => s.id),
+    seasonSpirits.map((s) => s.id),
   );
-  const [newSpiritIds, setNewSpiritIds] = useState<string[]>(() =>
-    getDefaultNewSpiritIds('IS1'),
-  );
-  const [editingNewList, setEditingNewList] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | 'all' | null>(null);
 
   useEffect(() => {
-    setCustomSelectedIds(seasonSpirits.slice(0, 9).map((s) => s.id));
-    setEditingNewList(false);
+    setCustomSelectedIds(seasonSpirits.map((s) => s.id));
     setCopiedIdx(null);
   }, [season, seasonSpirits]);
 
@@ -64,9 +59,8 @@ export function DiscordTextModal({
         format,
         progress,
         customSelectedIds,
-        newSpiritIds: season === 'IS1' ? newSpiritIds : [],
       }),
-    [season, scope, format, progress, customSelectedIds, newSpiritIds],
+    [season, scope, format, progress, customSelectedIds],
   );
 
   if (!isOpen) return null;
@@ -77,32 +71,52 @@ export function DiscordTextModal({
     );
   };
 
-  const toggleNewId = (id: string) => {
-    setNewSpiritIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+  const selectMissingOnly = () => {
+    setCustomSelectedIds(
+      seasonSpirits
+        .filter((s) =>
+          getActiveVariantsForSpirit(s).some(
+            (v) => getSpiritState(progress, s.id, v) === 'none',
+          ),
+        )
+        .map((s) => s.id),
     );
   };
 
-  const selectMissingOnly = () => {
-    const missingIds = seasonSpirits
-      .filter((s) =>
-        getActiveVariantsForSpirit(s).some(
-          (v) => getSpiritState(progress, s.id, v) === 'none',
-        ),
-      )
-      .map((s) => s.id);
-    setCustomSelectedIds(missingIds);
+  const selectOwnedOnly = () => {
+    setCustomSelectedIds(
+      seasonSpirits
+        .filter((s) =>
+          getActiveVariantsForSpirit(s).some(
+            (v) => getSpiritState(progress, s.id, v) !== 'none',
+          ),
+        )
+        .map((s) => s.id),
+    );
   };
 
-  const selectOwnedOnly = () => {
-    const ownedIds = seasonSpirits
-      .filter((s) =>
-        getActiveVariantsForSpirit(s).some(
-          (v) => getSpiritState(progress, s.id, v) !== 'none',
-        ),
-      )
-      .map((s) => s.id);
-    setCustomSelectedIds(ownedIds);
+  const selectMasteredOnly = () => {
+    setCustomSelectedIds(
+      seasonSpirits
+        .filter((s) =>
+          getActiveVariantsForSpirit(s).some(
+            (v) => getSpiritState(progress, s.id, v) === 'mastered',
+          ),
+        )
+        .map((s) => s.id),
+    );
+  };
+
+  const selectNotMasteredOnly = () => {
+    setCustomSelectedIds(
+      seasonSpirits
+        .filter((s) =>
+          getActiveVariantsForSpirit(s).some(
+            (v) => getSpiritState(progress, s.id, v) === 'owned',
+          ),
+        )
+        .map((s) => s.id),
+    );
   };
 
   const handleCopy = async (text: string, target: number | 'all') => {
@@ -111,7 +125,6 @@ export function DiscordTextModal({
       setCopiedIdx(target);
       setTimeout(() => setCopiedIdx(null), 1800);
     } catch {
-      // Fallback textarea copy
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
@@ -133,6 +146,8 @@ export function DiscordTextModal({
     URL.revokeObjectURL(url);
   };
 
+  const activeLimit = format === 'grid' ? DISCORD_GRID_MAX_LINES : DISCORD_MAX_LINES;
+
   return (
     <div
       role="dialog"
@@ -143,7 +158,7 @@ export function DiscordTextModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-enter w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--panel-bg)] border border-[var(--border-color)] shadow-2xl p-6 flex flex-col gap-5"
+        className="animate-modal-enter w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--panel-bg)] border border-[var(--border-color)] shadow-2xl p-5 sm:p-6 flex flex-col gap-5"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
@@ -155,7 +170,7 @@ export function DiscordTextModal({
               Discord Text Export
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              {seasonLabel} · Max {DISCORD_MAX_LINES} lines per Discord message
+              {seasonLabel} · {format === 'grid' ? `Up to ${DISCORD_GRID_MAX_LINES} lines with inline \`\`\`` : `Max ${DISCORD_MAX_LINES} lines per Discord message`}
             </p>
           </div>
           <button
@@ -170,7 +185,7 @@ export function DiscordTextModal({
 
         {/* Scope & Format Controls */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* 3 Scope Filters: All / News / Custom */}
+          {/* 2 Scope Filters: All / Custom */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Filter Scope
@@ -178,8 +193,7 @@ export function DiscordTextModal({
             <div className="flex items-center gap-1 p-1 rounded-xl bg-black/35 border border-[var(--border-color)]">
               {(
                 [
-                  { id: 'all', label: 'All' },
-                  { id: 'news', label: 'News' },
+                  { id: 'all', label: 'All Spirits' },
                   { id: 'custom', label: 'Custom' },
                 ] as const
               ).map((tab) => (
@@ -199,7 +213,7 @@ export function DiscordTextModal({
             </div>
           </div>
 
-          {/* 2 Formats: Discord Safe (HAVE/NEED) vs Checklist Grid (Img 1) */}
+          {/* 2 Formats: Discord Safe (HAVE/NEED) vs Checklist Grid */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Output Format
@@ -231,26 +245,22 @@ export function DiscordTextModal({
           </div>
         </div>
 
-        {/* Rule reminder for Checklist Grid vs Discord Safe */}
+        {/* Line budget reminder */}
         <div className="rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
           <span>
             {format === 'discord-safe'
-              ? 'Discord Safe: short HAVE/NEED summary, no tables or excessive emoji, capped at 10 lines.'
-              : 'Checklist Grid: codeblock table (auto-split into 10-line parts if needed to respect Discord line limit).'}
+              ? 'Discord Safe: short HAVE/NEED summary without season tags or tables, capped at 10 lines.'
+              : 'Checklist Grid: inline ``` delimiters fit up to 11 lines per block (auto-split if longer).'}
           </span>
-          {!result.isUnavailableForSeason && (
-            <span
-              className={`font-mono-tabular font-bold ${
-                result.maxLinesPerBlock <= DISCORD_MAX_LINES
-                  ? 'text-emerald-400'
-                  : 'text-amber-400'
-              }`}
-            >
-              {result.blocks.length > 1
-                ? `${result.blocks.length} parts · max ${result.maxLinesPerBlock}/10 lines`
-                : `${result.maxLinesPerBlock}/10 lines`}
-            </span>
-          )}
+          <span
+            className={`font-mono-tabular font-bold ${
+              result.maxLinesPerBlock <= activeLimit ? 'text-emerald-400' : 'text-amber-400'
+            }`}
+          >
+            {result.blocks.length > 1
+              ? `${result.blocks.length} parts · max ${result.maxLinesPerBlock}/${activeLimit} lines`
+              : `${result.maxLinesPerBlock}/${activeLimit} lines`}
+          </span>
         </div>
 
         {/* Custom Spirit Selector */}
@@ -274,6 +284,20 @@ export function DiscordTextModal({
                   className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold cursor-pointer"
                 >
                   Owned Only
+                </button>
+                <button
+                  type="button"
+                  onClick={selectMasteredOnly}
+                  className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold cursor-pointer"
+                >
+                  Mastered
+                </button>
+                <button
+                  type="button"
+                  onClick={selectNotMasteredOnly}
+                  className="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[11px] font-bold cursor-pointer"
+                >
+                  Not Mastered
                 </button>
                 <button
                   type="button"
@@ -317,123 +341,72 @@ export function DiscordTextModal({
           </div>
         )}
 
-        {/* News Helper for IS1 */}
-        {scope === 'news' && season === 'IS1' && (
-          <div className="flex flex-col gap-2 rounded-xl bg-black/25 border border-[var(--border-color)] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                <Sparkles className="w-3.5 h-3.5 text-violet-400" />
-                Current Weekly News Spirits ({newSpiritIds.length} selected)
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditingNewList((v) => !v)}
-                className="text-xs font-bold text-violet-300 hover:text-white underline cursor-pointer"
-              >
-                {editingNewList ? 'Done' : 'Adjust New List'}
-              </button>
-            </div>
-            {editingNewList && (
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-1">
-                {seasonSpirits.map((spirit) => {
-                  const checked = newSpiritIds.includes(spirit.id);
-                  return (
-                    <label
-                      key={spirit.id}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-semibold cursor-pointer border ${
-                        checked
-                          ? 'bg-violet-600/25 border-violet-400 text-white'
-                          : 'bg-black/20 border-white/10 text-slate-400'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleNewId(spirit.id)}
-                      />
-                      <span className="truncate">{spirit.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Preview Area */}
-        {result.isUnavailableForSeason ? (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 p-6 text-center text-sm font-medium text-amber-200">
-            {result.unavailableReason}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {result.blocks.map((block, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl bg-[#070912] border border-white/12 p-3.5 flex flex-col gap-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tabular text-[11px] font-bold text-slate-400">
-                    {result.blocks.length > 1
-                      ? `Part ${idx + 1} of ${result.blocks.length}`
-                      : 'Preview'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(block, idx)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    {copiedIdx === idx ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        Copy{result.blocks.length > 1 ? ` Part ${idx + 1}` : ''}
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="font-mono-tabular text-xs sm:text-[13px] text-slate-100 whitespace-pre overflow-x-auto leading-relaxed">
-                  {block}
-                </pre>
+        <div className="flex flex-col gap-3">
+          {result.blocks.map((block, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl bg-[#070912] border border-white/12 p-3.5 flex flex-col gap-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-tabular text-[11px] font-bold text-slate-400">
+                  {result.blocks.length > 1
+                    ? `Part ${idx + 1} of ${result.blocks.length}`
+                    : 'Preview'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(block, idx)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {copiedIdx === idx ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy{result.blocks.length > 1 ? ` Part ${idx + 1}` : ''}
+                    </>
+                  )}
+                </button>
               </div>
-            ))}
-          </div>
-        )}
+              <pre className="font-mono-tabular text-xs sm:text-[13px] text-slate-100 whitespace-pre overflow-x-auto leading-relaxed">
+                {block}
+              </pre>
+            </div>
+          ))}
+        </div>
 
         {/* Footer Actions */}
-        {!result.isUnavailableForSeason && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={handleDownloadTxt}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              Download .txt
-            </button>
-            <button
-              type="button"
-              onClick={() => handleCopy(result.rawText, 'all')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent-color)] hover:opacity-90 text-white text-xs font-bold transition-opacity cursor-pointer"
-            >
-              {copiedIdx === 'all' ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  Copied All
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  Copy Text
-                </>
-              )}
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleDownloadTxt}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            Download .txt
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCopy(result.rawText, 'all')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent-color)] hover:opacity-90 text-white text-xs font-bold transition-opacity cursor-pointer"
+          >
+            {copiedIdx === 'all' ? (
+              <>
+                <Check className="w-4 h-4" />
+                Copied All
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" />
+                Copy Text
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

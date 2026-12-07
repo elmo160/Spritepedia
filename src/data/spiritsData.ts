@@ -38,7 +38,7 @@ export const TABS: TabDefinition[] = [
   { key: 'CH7S4', label: 'CH7 S4', shortLabel: 'CH7S4', fullTitle: 'Chapter 7 Season 4', badgeLabel: 'CH7S4' },
   { key: 'CH7S5', label: 'CH7 S5', shortLabel: 'CH7S5', fullTitle: 'Chapter 7 Season 5', badgeLabel: 'CH7S5' },
   { key: 'IS1', label: '∞ S1', shortLabel: '∞ S1', fullTitle: 'Infinite Season 1', badgeLabel: '∞ S1' },
-  { key: 'Garden', label: 'Sprite Garden', shortLabel: 'Garden', fullTitle: 'Sprite Garden (All Seasons)', badgeLabel: 'Garden' },
+  { key: 'Garden', label: 'Sprite Deck', shortLabel: 'Deck', fullTitle: 'Sprite Deck (All Seasons)', badgeLabel: 'Deck' },
 ];
 
 export const SEASON_ASSET_DIRS: Record<SeasonKey, string[]> = {
@@ -172,7 +172,7 @@ function s3Spirit(
 ): Spirit {
   return {
     id,
-    num: `#${String(order).padStart(3, '0')}`,
+    num: `#${order}`,
     order,
     name,
     skill_name,
@@ -196,7 +196,7 @@ function s4Spirit(
 ): Spirit {
   return {
     id,
-    num: `#${String(order).padStart(3, '0')}`,
+    num: `#${order}`,
     order,
     name,
     skill_name,
@@ -220,7 +220,7 @@ function s5Spirit(
 ): Spirit {
   return {
     id,
-    num: `#${String(order).padStart(3, '0')}`,
+    num: `#${order}`,
     order,
     name,
     skill_name,
@@ -245,7 +245,7 @@ function is1Spirit(
 ): Spirit {
   return {
     id,
-    num: `#${String(order).padStart(3, '0')}`,
+    num: `#${order}`,
     order,
     name,
     skill_name,

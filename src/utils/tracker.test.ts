@@ -4,6 +4,7 @@ import {
   ALL_SPIRITS_ORDERED,
   SEASON_VARIANTS,
   SPIRITS_BY_SEASON,
+  TABS,
 } from '../data/spiritsData';
 import {
   calculateProgress,
@@ -13,18 +14,28 @@ import {
   migrateProgressMap,
   migrateTabKey,
   setVariantProgress,
+  spiritMatchesTextQuery,
+  variantMatchesTextQuery,
 } from './trackerLogic';
 import {
+  DISCORD_GRID_MAX_LINES,
   DISCORD_MAX_LINES,
   generateDiscordText,
 } from './discordExport';
 
-test('Spirits database matches exact Sheet order, IDs, and variant order', () => {
+test('Spirits database matches exact Sheet order, IDs, variant order, Sprite Deck tab, and #1 numbers without leading zeros', () => {
   assert.equal(SPIRITS_BY_SEASON.CH7S3.length, 25);
   assert.equal(SPIRITS_BY_SEASON.CH7S4.length, 27);
   assert.equal(SPIRITS_BY_SEASON.CH7S5.length, 17);
   assert.equal(SPIRITS_BY_SEASON.IS1.length, 10);
   assert.equal(ALL_SPIRITS_ORDERED.length, 79);
+
+  const deckTab = TABS.find((t) => t.key === 'Garden');
+  assert.equal(deckTab?.label, 'Sprite Deck');
+
+  // Verify no leading zeros in num (#1, #56, #79)
+  assert.equal(ALL_SPIRITS_ORDERED[0].num, '#1');
+  assert.equal(ALL_SPIRITS_ORDERED[78].num, '#79');
 
   // Verify exact CH7S3 variant order from Sheet
   assert.deepEqual(SEASON_VARIANTS.CH7S3, [
@@ -68,14 +79,10 @@ test('Spirits database matches exact Sheet order, IDs, and variant order', () =>
 
   const wayfinder = SPIRITS_BY_SEASON.CH7S5.find((s) => s.id === 'wayfinder');
   assert.ok(wayfinder);
-  assert.equal(wayfinder.num, '#056');
-
-  // Garden numeric order #001 -> #079
-  assert.equal(ALL_SPIRITS_ORDERED[0].order, 1);
-  assert.equal(ALL_SPIRITS_ORDERED[78].order, 79);
+  assert.equal(wayfinder.num, '#56');
 });
 
-test('Unavailable and Unreleased variants are hidden just like Not Exist', () => {
+test('Unavailable and Unreleased variants are hidden and partial substring search matches variants', () => {
   const earth = SPIRITS_BY_SEASON.CH7S3.find((s) => s.id === 'earth')!;
   assert.equal(isVariantActive(earth, 'Holofoil'), false); // Unreleased
   assert.equal(isVariantActive(earth, 'Normal'), true);
@@ -89,6 +96,12 @@ test('Unavailable and Unreleased variants are hidden just like Not Exist', () =>
   assert.equal(isVariantActive(megaman, 'Normal'), true);
   assert.equal(isVariantActive(megaman, 'Gold'), false); // Unreleased
   assert.equal(isVariantActive(megaman, 'Quack'), false); // Not Exist
+
+  // Substring search matches 'go' -> Gold without waiting for full 'gold'
+  assert.equal(variantMatchesTextQuery('Gold', 'go'), true);
+  assert.equal(variantMatchesTextQuery('Infinite', 'inf'), true);
+  assert.equal(spiritMatchesTextQuery(megaman, '#38'), true);
+  assert.equal(spiritMatchesTextQuery(megaman, 'mega'), true);
 });
 
 test('State cycling, progress calculation, half cost on mastery, and migration work accurately', () => {
@@ -112,11 +125,11 @@ test('State cycling, progress calculation, half cost on mastery, and migration w
   assert.equal(migrateTabKey('S4'), 'CH7S4');
   assert.equal(migrateTabKey('S5'), 'CH7S5');
   assert.equal(migrateTabKey('Garden'), 'Garden');
+  assert.equal(migrateTabKey('Deck'), 'Garden');
 
   let progress = setVariantProgress({}, 'nox', 'Normal', 'owned');
   progress = setVariantProgress(progress, 'stitchup', 'Infinite', 'mastered');
   const stats = calculateProgress(SPIRITS_BY_SEASON.IS1, progress);
-  // IS1 active variants: Nox (3) + 9 others (2 each = 18) = 21 total
   assert.equal(stats.total, 21);
   assert.equal(stats.owned, 2);
   assert.equal(stats.mastered, 1);
@@ -126,7 +139,7 @@ test('State cycling, progress calculation, half cost on mastery, and migration w
   assert.equal(getEffectiveSummonCost('100', true), '50');
 });
 
-test('Discord export obeys 10-line cap, News season restriction, and formats HAVE/NEED & Grid', () => {
+test('Discord export omits season in Safe mode, uses inline ``` with 11-line blocks in Grid mode, and filters Custom', () => {
   const progress = {
     nox_Normal: 'owned' as const,
     'nox_Out of Time (Event)': 'owned' as const,
@@ -136,51 +149,44 @@ test('Discord export obeys 10-line cap, News season restriction, and formats HAV
     stitchup_Infinite: 'mastered' as const,
   };
 
-  // News on past season must report unavailable
-  const oldSeasonNews = generateDiscordText({
-    season: 'CH7S3',
-    scope: 'news',
-    format: 'discord-safe',
-    progress,
-  });
-  assert.equal(oldSeasonNews.isUnavailableForSeason, true);
-
-  // Discord Safe mode on full CH7S4 (27 spirits) must NEVER exceed 10 lines
+  // Safe mode on full CH7S4 (27 spirits): <=10 lines, NO season header tag, HAVE/NEED
   const s4Safe = generateDiscordText({
     season: 'CH7S4',
     scope: 'all',
     format: 'discord-safe',
     progress,
   });
-  assert.equal(s4Safe.isUnavailableForSeason, false);
   assert.ok(s4Safe.totalLines <= DISCORD_MAX_LINES, `Expected <= 10 lines, got ${s4Safe.totalLines}`);
+  assert.equal(s4Safe.rawText.includes('[CH7S4]'), false);
   assert.equal(s4Safe.rawText.includes('|'), false);
   assert.ok(s4Safe.rawText.includes('HAVE:'));
   assert.ok(s4Safe.rawText.includes('NEED:'));
 
-  // Grid mode (img1 style) on IS1 auto-splits into <=10 content-line chunks
+  // Grid mode on IS1 (10 spirits + 1 header = 11 lines) fits in ONE single block with inline ```
   const is1Grid = generateDiscordText({
     season: 'IS1',
     scope: 'all',
     format: 'grid',
     progress,
   });
-  assert.equal(is1Grid.blocks.length, 2); // 10 spirits + header => 9 rows + header in block 1, 1 row + header in block 2
-  assert.ok(is1Grid.rawText.startsWith('```\nBASE | INFINITE | EVENT\n'));
+  assert.equal(is1Grid.blocks.length, 1);
+  assert.equal(is1Grid.maxLinesPerBlock, DISCORD_GRID_MAX_LINES);
+  assert.ok(is1Grid.rawText.startsWith('```BASE | INFINITE | EVENT\n'));
+  assert.ok(is1Grid.rawText.endsWith('|```'));
   assert.equal(is1Grid.rawText.includes('➖'), false);
   assert.ok(is1Grid.rawText.includes('Nox'));
   assert.ok(is1Grid.rawText.includes('👑'));
   assert.ok(is1Grid.rawText.includes('✅'));
 
   // Custom mode filters precisely to selected spirits
-  const customSafe = generateDiscordText({
+  const customGrid = generateDiscordText({
     season: 'IS1',
     scope: 'custom',
     format: 'grid',
     progress,
     customSelectedIds: ['nox', 'stitchup'],
   });
-  assert.equal(customSafe.blocks.length, 1);
-  assert.equal(customSafe.spiritCount, 2);
-  assert.equal(customSafe.exceedsTenLines, false);
+  assert.equal(customGrid.blocks.length, 1);
+  assert.equal(customGrid.spiritCount, 2);
+  assert.equal(customGrid.maxLinesPerBlock, 3);
 });

@@ -1,7 +1,6 @@
 import {
   SEASON_VARIANTS,
   SPIRITS_BY_SEASON,
-  TABS,
   VARIANT_SHORT_HEADERS,
   type SeasonKey,
   type Spirit,
@@ -12,10 +11,11 @@ import {
   type ProgressMap,
 } from './trackerLogic';
 
-export type DiscordScope = 'all' | 'news' | 'custom';
+export type DiscordScope = 'all' | 'custom';
 export type DiscordFormat = 'discord-safe' | 'grid';
 
 export const DISCORD_MAX_LINES = 10;
+export const DISCORD_GRID_MAX_LINES = 11;
 
 export interface DiscordExportOptions {
   season: SeasonKey;
@@ -23,7 +23,6 @@ export interface DiscordExportOptions {
   format: DiscordFormat;
   progress: ProgressMap;
   customSelectedIds?: string[];
-  newSpiritIds?: string[];
 }
 
 export interface DiscordExportResult {
@@ -31,15 +30,9 @@ export interface DiscordExportResult {
   rawText: string;
   totalLines: number;
   maxLinesPerBlock: number;
-  exceedsTenLines: boolean;
+  lineLimit: number;
+  exceedsLimit: boolean;
   spiritCount: number;
-  isUnavailableForSeason: boolean;
-  unavailableReason?: string;
-}
-
-function getSeasonShortTag(season: SeasonKey): string {
-  const tab = TABS.find((t) => t.key === season);
-  return tab?.shortLabel ?? season;
 }
 
 function getShortVariantLabel(vName: string): string {
@@ -60,12 +53,10 @@ function packEntriesIntoLineBudget(
   if (entries.length === 0) return [];
   if (maxLines <= 0) return [];
 
-  // Try 1 item per line first if it fits well inside the remaining budget
   if (entries.length + 1 <= maxLines) {
     return [prefix, ...entries];
   }
 
-  // Otherwise pack multiple comma-separated items per line to respect the 10-line limit
   const packed: string[] = [];
   let currentLine = `${prefix} `;
 
@@ -85,7 +76,6 @@ function packEntriesIntoLineBudget(
     packed.push(currentLine);
   }
 
-  // Hard cap to maxLines by merging trailing overflow lines if needed
   while (packed.length > maxLines && packed.length >= 2) {
     const tail = packed.pop()!;
     packed[packed.length - 1] = `${packed[packed.length - 1]}, ${tail}`;
@@ -95,11 +85,9 @@ function packEntriesIntoLineBudget(
 }
 
 function formatDiscordSafe(
-  season: SeasonKey,
   spirits: Spirit[],
   progress: ProgressMap,
 ): DiscordExportResult {
-  const tag = getSeasonShortTag(season);
   const haveEntries: string[] = [];
   const needEntries: string[] = [];
 
@@ -128,27 +116,25 @@ function formatDiscordSafe(
     }
   }
 
-  const header = `[${tag}]`;
-  let lines: string[] = [header];
+  let lines: string[] = [];
 
   if (haveEntries.length === 0 && needEntries.length === 0) {
-    lines.push('No active spirits selected.');
+    lines = ['No spirits selected.'];
   } else if (needEntries.length === 0) {
-    const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, DISCORD_MAX_LINES - 2);
-    lines = [header, ...haveLines, 'NEED: None (Complete)'];
+    const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, DISCORD_MAX_LINES - 1);
+    lines = [...haveLines, 'NEED: None (Complete)'];
   } else if (haveEntries.length === 0) {
-    const needLines = packEntriesIntoLineBudget('NEED:', needEntries, DISCORD_MAX_LINES - 2);
-    lines = [header, 'HAVE: None', ...needLines];
+    const needLines = packEntriesIntoLineBudget('NEED:', needEntries, DISCORD_MAX_LINES - 1);
+    lines = ['HAVE: None', ...needLines];
   } else {
-    const availableLines = DISCORD_MAX_LINES - 1;
-    const needBudget = Math.max(2, Math.ceil(availableLines * 0.5));
-    const haveBudget = Math.max(2, availableLines - needBudget);
+    const needBudget = Math.max(2, Math.ceil(DISCORD_MAX_LINES * 0.5));
+    const haveBudget = Math.max(2, DISCORD_MAX_LINES - needBudget);
 
     const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, haveBudget);
-    const remainingBudget = Math.max(2, availableLines - haveLines.length);
+    const remainingBudget = Math.max(2, DISCORD_MAX_LINES - haveLines.length);
     const needLines = packEntriesIntoLineBudget('NEED:', needEntries, remainingBudget);
 
-    lines = [header, ...haveLines, ...needLines].slice(0, DISCORD_MAX_LINES);
+    lines = [...haveLines, ...needLines].slice(0, DISCORD_MAX_LINES);
   }
 
   const rawText = lines.join('\n');
@@ -157,9 +143,9 @@ function formatDiscordSafe(
     rawText,
     totalLines: lines.length,
     maxLinesPerBlock: lines.length,
-    exceedsTenLines: lines.length > DISCORD_MAX_LINES,
+    lineLimit: DISCORD_MAX_LINES,
+    exceedsLimit: lines.length > DISCORD_MAX_LINES,
     spiritCount: spirits.length,
-    isUnavailableForSeason: false,
   };
 }
 
@@ -174,16 +160,14 @@ function formatGridBlocks(
       rawText: 'No spirits selected.',
       totalLines: 1,
       maxLinesPerBlock: 1,
-      exceedsTenLines: false,
+      lineLimit: DISCORD_GRID_MAX_LINES,
+      exceedsLimit: false,
       spiritCount: 0,
-      isUnavailableForSeason: false,
     };
   }
 
   const seasonVariants = SEASON_VARIANTS[season];
-  // Only include variant columns that exist as active for at least one selected spirit.
-  // Order by frequency (shared variants like Normal/Infinite first, rarer variants like Event last)
-  // so rows like Specks |✅|✅| and Nox |✅|❌|✅| match reference img1 without filler emojis.
+  // Order columns by prevalence so common variants sit left and rarer ones (Event) right
   const presentVariants = seasonVariants
     .filter((vName) => spirits.some((s) => getActiveVariantsForSpirit(s).includes(vName)))
     .sort((a, b) => {
@@ -217,28 +201,29 @@ function formatGridBlocks(
     return `${paddedName} |${cells.join('|')}|`;
   });
 
-  // Note: inside a Discord code block ``` ... ```, the ``` lines themselves are delimiters
-  // while the visible lines inside are header + up to 9 spirit rows (10 content lines max per message).
-  const maxRowsPerChunk = DISCORD_MAX_LINES - 1; // 1 header + up to 9 rows = 10 content lines
+  // Inline ``` delimiters on line 1 (```BASE...) and last row (...|```) save 2 lines,
+  // letting 1 header + up to 10 spirit rows = 11 lines fit in a single Discord message.
+  const maxRowsPerChunk = DISCORD_GRID_MAX_LINES - 1; // 10 rows + 1 header = 11 lines
   const blocks: string[] = [];
 
   for (let i = 0; i < rows.length; i += maxRowsPerChunk) {
     const chunkRows = rows.slice(i, i + maxRowsPerChunk);
-    const chunkContent = [headerLine, ...chunkRows].join('\n');
-    blocks.push(`\`\`\`\n${chunkContent}\n\`\`\``);
+    const chunkLines = [`\`\`\`${headerLine}`, ...chunkRows];
+    chunkLines[chunkLines.length - 1] = `${chunkLines[chunkLines.length - 1]}\`\`\``;
+    blocks.push(chunkLines.join('\n'));
   }
 
-  const totalContentLines = 1 + rows.length;
-  const maxLinesPerBlock = Math.min(DISCORD_MAX_LINES, totalContentLines);
+  const totalLines = 1 + rows.length;
+  const maxLinesPerBlock = Math.min(DISCORD_GRID_MAX_LINES, totalLines);
 
   return {
     blocks,
     rawText: blocks.join('\n\n'),
-    totalLines: totalContentLines,
+    totalLines,
     maxLinesPerBlock,
-    exceedsTenLines: totalContentLines > DISCORD_MAX_LINES,
+    lineLimit: DISCORD_GRID_MAX_LINES,
+    exceedsLimit: totalLines > DISCORD_GRID_MAX_LINES,
     spiritCount: spirits.length,
-    isUnavailableForSeason: false,
   };
 }
 
@@ -249,37 +234,17 @@ export function generateDiscordText(options: DiscordExportOptions): DiscordExpor
     format,
     progress,
     customSelectedIds = [],
-    newSpiritIds,
   } = options;
 
   const seasonSpirits = SPIRITS_BY_SEASON[season];
-
-  if (scope === 'news' && season !== 'IS1') {
-    return {
-      blocks: [],
-      rawText: '',
-      totalLines: 0,
-      maxLinesPerBlock: 0,
-      exceedsTenLines: false,
-      spiritCount: 0,
-      isUnavailableForSeason: true,
-      unavailableReason: `No weekly new spirits in ${getSeasonShortTag(season)} (past season). Switch to All or Custom.`,
-    };
-  }
-
-  let selectedSpirits: Spirit[] = [];
-  if (scope === 'all') {
-    selectedSpirits = seasonSpirits;
-  } else if (scope === 'news') {
-    const activeNewIds = newSpiritIds ?? seasonSpirits.filter((s) => s.isNew).map((s) => s.id);
-    selectedSpirits = seasonSpirits.filter((s) => activeNewIds.includes(s.id));
-  } else {
-    selectedSpirits = seasonSpirits.filter((s) => customSelectedIds.includes(s.id));
-  }
+  const selectedSpirits =
+    scope === 'custom'
+      ? seasonSpirits.filter((s) => customSelectedIds.includes(s.id))
+      : seasonSpirits;
 
   if (format === 'grid') {
     return formatGridBlocks(season, selectedSpirits, progress);
   }
 
-  return formatDiscordSafe(season, selectedSpirits, progress);
+  return formatDiscordSafe(selectedSpirits, progress);
 }

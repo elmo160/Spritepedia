@@ -17,6 +17,8 @@ interface HorizontalVariantViewProps {
   searchQuery: string;
   rarityFilter: string;
   statusFilter: StatusFilter;
+  customSpiritIds?: string[] | null;
+  readOnly?: boolean;
   onToggleVariant: (spiritId: string, variantName: string) => void;
   onClearVariantFilter: () => void;
 }
@@ -28,12 +30,15 @@ export function HorizontalVariantView({
   searchQuery,
   rarityFilter,
   statusFilter,
+  customSpiritIds = null,
+  readOnly = false,
   onToggleVariant,
   onClearVariantFilter,
 }: HorizontalVariantViewProps) {
   const query = searchQuery.toLowerCase().trim();
 
   const matchingSpirits = spirits.filter((spirit) => {
+    if (customSpiritIds && !customSpiritIds.includes(spirit.id)) return false;
     if (!isVariantActive(spirit, variantName)) return false;
 
     const fullLabel = `${spirit.num} ${spirit.name}`.toLowerCase();
@@ -59,25 +64,28 @@ export function HorizontalVariantView({
           <span className="text-sm font-bold text-[var(--text-muted)]">Variant:</span>
           <button
             type="button"
+            disabled={readOnly}
             onClick={onClearVariantFilter}
-            className={`px-3 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider cursor-pointer hover:brightness-110 transition-all ${getVariantBadgeClass(variantName)}`}
+            className={`px-3 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider cursor-pointer disabled:cursor-default hover:brightness-110 transition-all ${getVariantBadgeClass(variantName)}`}
             title="Click to return to full table"
           >
-            {variantName} ✕
+            {variantName} {!readOnly && '✕'}
           </button>
           <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
             {matchingSpirits.length} spirits
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onClearVariantFilter}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/15 text-white border border-white/10 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Full Table
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={onClearVariantFilter}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/15 text-white border border-white/10 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Full Table
+          </button>
+        )}
       </div>
 
       {matchingSpirits.length === 0 ? (
@@ -85,7 +93,7 @@ export function HorizontalVariantView({
           No active spirits available for <strong className="text-white">{variantName}</strong> with current filters.
         </div>
       ) : (
-        <div className="flex flex-wrap gap-4 py-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 py-2">
           {matchingSpirits.map((spirit) => {
             const state = getSpiritState(progress, spirit.id, variantName);
             const stateStyles =
@@ -102,9 +110,10 @@ export function HorizontalVariantView({
               <button
                 key={spirit.id}
                 type="button"
+                disabled={readOnly}
                 onClick={() => onToggleVariant(spirit.id, variantName)}
                 aria-label={`${spirit.name} ${variantName} (${stateLabel})`}
-                className={`relative w-[178px] h-[232px] rounded-2xl p-3 flex flex-col items-center justify-between transition-transform duration-150 hover:-translate-y-1 cursor-pointer select-none ${stateStyles}`}
+                className={`relative aspect-[3/4] rounded-2xl p-3 flex flex-col items-center justify-between transition-transform duration-150 hover:-translate-y-1 cursor-pointer disabled:cursor-default disabled:hover:translate-y-0 select-none ${stateStyles}`}
               >
                 {state === 'mastered' && (
                   <span className="absolute top-2 right-2 w-6 h-6 rounded-md bg-amber-400 text-slate-950 flex items-center justify-center shadow">
@@ -119,7 +128,7 @@ export function HorizontalVariantView({
 
                 <div className="flex flex-col items-center gap-1 w-full">
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${getVariantBadgeClass(variantName)}`}
+                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider truncate max-w-full ${getVariantBadgeClass(variantName)}`}
                   >
                     {variantName}
                   </span>
@@ -130,19 +139,21 @@ export function HorizontalVariantView({
                   </span>
                 </div>
 
-                <SpriteArt
-                  spiritId={spirit.id}
-                  spiritName={spirit.name}
-                  spiritNum={spirit.num}
-                  season={spirit.season}
-                  variantName={variantName}
-                  rarity={spirit.rarity}
-                  className="w-[100px] h-[100px]"
-                  fallbackSize="md"
-                />
+                <div className="w-full flex-1 min-h-0 flex items-center justify-center p-1">
+                  <SpriteArt
+                    spiritId={spirit.id}
+                    spiritName={spirit.name}
+                    spiritNum={spirit.num}
+                    season={spirit.season}
+                    variantName={variantName}
+                    rarity={spirit.rarity}
+                    className="w-[78px] h-[78px] sm:w-[92px] sm:h-[92px] shrink-0"
+                    fallbackSize="md"
+                  />
+                </div>
 
-                <span className="w-full text-center font-display font-bold text-sm text-white truncate">
-                  <span className="font-mono-tabular text-xs text-[var(--text-muted)] mr-1">
+                <span className="w-full text-center font-display font-bold text-xs sm:text-sm text-white truncate">
+                  <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] mr-1">
                     {spirit.num}
                   </span>
                   {spirit.name}

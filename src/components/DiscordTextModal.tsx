@@ -6,7 +6,6 @@ import {
   DISCORD_MAX_LINES,
   generateDiscordText,
   type DiscordFormat,
-  type DiscordScope,
 } from '../utils/discordExport';
 import {
   getActiveVariantsForSpirit,
@@ -48,7 +47,6 @@ export function DiscordTextModal({
   const seasonSpirits = SPIRITS_BY_SEASON[season];
   const seasonLabel = TABS.find((t) => t.key === season)?.fullTitle ?? season;
 
-  const [scope, setScope] = useState<DiscordScope>('all');
   const [format, setFormat] = useState<DiscordFormat>('discord-safe');
   const [customSelectedKeys, setCustomSelectedKeys] = useState<string[]>(() =>
     getAllActiveKeysForSeason(season),
@@ -75,12 +73,12 @@ export function DiscordTextModal({
     () =>
       generateDiscordText({
         season,
-        scope,
+        scope: 'custom',
         format,
         progress,
         customSelectedKeys,
       }),
-    [season, scope, format, progress, customSelectedKeys],
+    [season, format, progress, customSelectedKeys],
   );
 
   if (!isOpen) return null;
@@ -138,7 +136,7 @@ export function DiscordTextModal({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `spritepedia-${season.toLowerCase()}-${scope}.txt`;
+    link.download = `spritepedia-${season.toLowerCase()}-discord.txt`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -180,72 +178,43 @@ export function DiscordTextModal({
           </button>
         </div>
 
-        {/* Scope & Format Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Filter Scope
-            </span>
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-black/35 border border-[var(--border-color)]">
-              {(
-                [
-                  { id: 'all', label: 'All Spirits' },
-                  { id: 'custom', label: 'Custom' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setScope(tab.id)}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    scope === tab.id
-                      ? 'bg-[var(--accent-color)] text-white shadow'
-                      : 'text-[var(--text-muted)] hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Output Format
-            </span>
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-black/35 border border-[var(--border-color)]">
-              <button
-                type="button"
-                onClick={() => setFormat('discord-safe')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  format === 'discord-safe'
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-[var(--text-muted)] hover:text-white'
-                }`}
-              >
-                HAVE / NEED (Safe)
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormat('grid')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  format === 'grid'
-                    ? 'bg-indigo-600 text-white shadow'
-                    : 'text-[var(--text-muted)] hover:text-white'
-                }`}
-              >
-                Checklist Grid
-              </button>
-            </div>
+        {/* Output Format Control */}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Output Format
+          </span>
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-black/35 border border-[var(--border-color)]">
+            <button
+              type="button"
+              onClick={() => setFormat('discord-safe')}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                format === 'discord-safe'
+                  ? 'bg-emerald-600 text-white shadow'
+                  : 'text-[var(--text-muted)] hover:text-white'
+              }`}
+            >
+              HAVE / NEED (Safe)
+            </button>
+            <button
+              type="button"
+              onClick={() => setFormat('grid')}
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                format === 'grid'
+                  ? 'bg-indigo-600 text-white shadow'
+                  : 'text-[var(--text-muted)] hover:text-white'
+              }`}
+            >
+              Checklist Grid
+            </button>
           </div>
         </div>
 
-        {/* Line budget reminder */}
+        {/* Line budget & Legend */}
         <div className="rounded-xl bg-black/30 border border-white/10 px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
           <span>
             {format === 'discord-safe'
-              ? 'Discord Safe: short HAVE/NEED summary without season tags or tables, capped at 10 lines.'
-              : 'Checklist Grid: inline ``` delimiters fit up to 11 lines per block (auto-split if longer).'}
+              ? 'Smart HAVE/NEED summary (uses "The rest" to save space · * = Mastered), capped at 10 lines.'
+              : 'Checklist Grid: inline ``` delimiters fit up to 11 lines per block (👑 = Mastered · ✅ = Owned · ❌ = Missing).'}
           </span>
           <span
             className={`font-mono-tabular font-bold ${
@@ -259,65 +228,64 @@ export function DiscordTextModal({
         </div>
 
         {/* Custom Spirit & Per-Variant Selector */}
-        {scope === 'custom' && (
-          <div className="flex flex-col gap-2.5 rounded-xl bg-black/25 border border-[var(--border-color)] p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-200">
-                Select Spirits or Specific Variants ({customSelectedKeys.length}/{allSeasonKeys.length})
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'none')
-                  }
-                  className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold cursor-pointer"
-                >
-                  Missing Only
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    selectByMatcher((id, v) => getSpiritState(progress, id, v) !== 'none')
-                  }
-                  className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold cursor-pointer"
-                >
-                  Owned Only
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'mastered')
-                  }
-                  className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold cursor-pointer"
-                >
-                  Mastered
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'owned')
-                  }
-                  className="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[11px] font-bold cursor-pointer"
-                >
-                  Not Mastered
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCustomSelectedKeys(allSeasonKeys)}
-                  className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer"
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCustomSelectedKeys([])}
-                  className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[11px] font-bold cursor-pointer"
-                >
-                  Clear
-                </button>
-              </div>
+        <div className="flex flex-col gap-2.5 rounded-xl bg-black/25 border border-[var(--border-color)] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-200">
+              Select Spirits or Specific Variants ({customSelectedKeys.length}/{allSeasonKeys.length})
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'none')
+                }
+                className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-[11px] font-bold cursor-pointer"
+              >
+                Missing Only
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  selectByMatcher((id, v) => getSpiritState(progress, id, v) !== 'none')
+                }
+                className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-bold cursor-pointer"
+              >
+                Owned Only
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'mastered')
+                }
+                className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold cursor-pointer"
+              >
+                Mastered
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  selectByMatcher((id, v) => getSpiritState(progress, id, v) === 'owned')
+                }
+                className="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[11px] font-bold cursor-pointer"
+              >
+                Not Mastered
+              </button>
+              <button
+                type="button"
+                onClick={() => setCustomSelectedKeys(allSeasonKeys)}
+                className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer"
+              >
+                Select All
+              </button>
+              <button
+                type="button"
+                onClick={() => setCustomSelectedKeys([])}
+                className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[11px] font-bold cursor-pointer"
+              >
+                Clear
+              </button>
             </div>
+          </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto pr-1">
               {seasonSpirits.map((spirit) => {
@@ -385,7 +353,6 @@ export function DiscordTextModal({
               })}
             </div>
           </div>
-        )}
 
         {/* Preview Area */}
         <div className="flex flex-col gap-3">

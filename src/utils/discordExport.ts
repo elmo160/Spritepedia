@@ -90,12 +90,20 @@ function packEntriesIntoLineBudget(
   return packed;
 }
 
+interface SeasonTotals {
+  ownedCount: number;
+  missingCount: number;
+}
+
 function formatDiscordSafe(
   entries: SelectedSpiritVariants[],
   progress: ProgressMap,
+  seasonTotals: SeasonTotals,
 ): DiscordExportResult {
   const haveEntries: string[] = [];
   const needEntries: string[] = [];
+  let haveVariantCount = 0;
+  let needVariantCount = 0;
 
   for (const { spirit, variants } of entries) {
     const ownedLabels: string[] = [];
@@ -106,10 +114,13 @@ function formatDiscordSafe(
       const shortV = getShortVariantLabel(vName);
       if (state === 'mastered') {
         ownedLabels.push(`${shortV}*`);
+        haveVariantCount++;
       } else if (state === 'owned') {
         ownedLabels.push(shortV);
+        haveVariantCount++;
       } else {
         missingLabels.push(shortV);
+        needVariantCount++;
       }
     }
 
@@ -122,26 +133,49 @@ function formatDiscordSafe(
   }
 
   let lines: string[] = [];
+  const legendLine = '* = Mastered';
+  const contentMaxLines = DISCORD_MAX_LINES - 1;
 
   if (haveEntries.length === 0 && needEntries.length === 0) {
     lines = ['No variants selected.'];
   } else if (needEntries.length === 0) {
-    const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, DISCORD_MAX_LINES - 1);
-    lines = [...haveLines, 'NEED: None (Complete)'];
+    const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, contentMaxLines - 1);
+    const needFallback =
+      seasonTotals.missingCount > 0 ? 'NEED: The rest' : 'NEED: None (Complete)';
+    lines = [...haveLines, needFallback, legendLine];
   } else if (haveEntries.length === 0) {
-    const needLines = packEntriesIntoLineBudget('NEED:', needEntries, DISCORD_MAX_LINES - 1);
-    lines = ['HAVE: None', ...needLines];
+    const needLines = packEntriesIntoLineBudget('NEED:', needEntries, contentMaxLines - 1);
+    const haveFallback =
+      seasonTotals.ownedCount > 0 ? 'HAVE: The rest' : 'HAVE: None';
+    lines = [haveFallback, ...needLines, legendLine];
   } else {
-    const needBudget = Math.max(2, Math.ceil(DISCORD_MAX_LINES * 0.5));
-    const haveBudget = Math.max(2, DISCORD_MAX_LINES - needBudget);
+    const maxVariants = Math.max(haveVariantCount, needVariantCount);
+    const minVariants = Math.min(haveVariantCount, needVariantCount);
+    const useTheRest =
+      maxVariants >= 6 || (maxVariants >= 4 && maxVariants >= minVariants * 2);
 
-    const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, haveBudget);
-    const remainingBudget = Math.max(2, DISCORD_MAX_LINES - haveLines.length);
-    const needLines = packEntriesIntoLineBudget('NEED:', needEntries, remainingBudget);
+    if (useTheRest) {
+      if (haveVariantCount > needVariantCount) {
+        const needLines = packEntriesIntoLineBudget('NEED:', needEntries, contentMaxLines - 1);
+        lines = ['HAVE: The rest', ...needLines, legendLine];
+      } else {
+        const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, contentMaxLines - 1);
+        lines = [...haveLines, 'NEED: The rest', legendLine];
+      }
+    } else {
+      const needBudget = Math.max(2, Math.ceil(contentMaxLines * 0.5));
+      const haveBudget = Math.max(2, contentMaxLines - needBudget);
 
-    lines = [...haveLines, ...needLines].slice(0, DISCORD_MAX_LINES);
+      const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, haveBudget);
+      const remainingBudget = Math.max(2, contentMaxLines - haveLines.length);
+      const needLines = packEntriesIntoLineBudget('NEED:', needEntries, remainingBudget);
+
+      lines = [...haveLines, ...needLines].slice(0, contentMaxLines);
+      lines.push(legendLine);
+    }
   }
 
+  lines = lines.slice(0, DISCORD_MAX_LINES);
   const rawText = lines.join('\n');
   return {
     blocks: [rawText],
@@ -249,9 +283,17 @@ export function generateDiscordText(options: DiscordExportOptions): DiscordExpor
 
   const seasonSpirits = SPIRITS_BY_SEASON[season];
   const selectedEntries: SelectedSpiritVariants[] = [];
+  let ownedCount = 0;
+  let missingCount = 0;
 
   for (const spirit of seasonSpirits) {
     const active = getActiveVariantsForSpirit(spirit);
+    for (const vName of active) {
+      const state = getSpiritState(progress, spirit.id, vName);
+      if (state === 'none') missingCount++;
+      else ownedCount++;
+    }
+
     if (scope === 'all') {
       if (active.length > 0) selectedEntries.push({ spirit, variants: active });
       continue;
@@ -275,5 +317,5 @@ export function generateDiscordText(options: DiscordExportOptions): DiscordExpor
     return formatGridBlocks(season, selectedEntries, progress);
   }
 
-  return formatDiscordSafe(selectedEntries, progress);
+  return formatDiscordSafe(selectedEntries, progress, { ownedCount, missingCount });
 }

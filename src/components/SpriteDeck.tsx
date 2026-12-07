@@ -87,9 +87,9 @@ const DENSITY_CLASSES: Record<
     cardPadding: 'p-3 gap-2.5',
     innerVariantsGrid: 'grid-cols-3 sm:grid-cols-4 gap-1.5',
     flatGrid: 'grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 gap-2',
-    tilePadding: 'p-1.5',
-    spriteSize: 'w-11 h-11 sm:w-12 sm:h-12 shrink-0',
-    fallbackSize: 'sm',
+    tilePadding: 'p-1',
+    spriteSize: 'w-full h-full max-w-full max-h-full',
+    fallbackSize: 'md',
     titleSize: 'text-base sm:text-lg',
   },
   normal: {
@@ -97,9 +97,9 @@ const DENSITY_CLASSES: Record<
     cardPadding: 'p-4 sm:p-5 gap-3.5 sm:gap-4',
     innerVariantsGrid: 'grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3',
     flatGrid: 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3',
-    tilePadding: 'p-2',
-    spriteSize: 'w-[64px] h-[64px] sm:w-[74px] sm:h-[74px] shrink-0',
-    fallbackSize: 'sm',
+    tilePadding: 'p-1.5',
+    spriteSize: 'w-full h-full max-w-full max-h-full',
+    fallbackSize: 'md',
     titleSize: 'text-lg sm:text-xl',
   },
   large: {
@@ -107,9 +107,9 @@ const DENSITY_CLASSES: Record<
     cardPadding: 'p-5 sm:p-6 gap-4',
     innerVariantsGrid: 'grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-3.5',
     flatGrid: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4',
-    tilePadding: 'p-2.5',
-    spriteSize: 'w-[84px] h-[84px] sm:w-[96px] sm:h-[96px] shrink-0',
-    fallbackSize: 'md',
+    tilePadding: 'p-2',
+    spriteSize: 'w-full h-full max-w-full max-h-full',
+    fallbackSize: 'lg',
     titleSize: 'text-xl sm:text-2xl',
   },
 };
@@ -257,7 +257,7 @@ export function SpriteDeck({
           </span>
         </div>
 
-        <div className="w-full flex-1 min-h-0 flex items-center justify-center p-1">
+        <div className="w-full flex-1 min-h-0 flex items-center justify-center">
           <SpriteArt
             spiritId={spirit.id}
             spiritName={spirit.name}

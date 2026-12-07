@@ -231,6 +231,82 @@ test('migrateViewSize handles compact, normal, large, and fallback', () => {
   assert.equal(migrateViewSize('invalid'), 'normal');
 });
 
+test('Discord Safe export uses smart "The rest" compression and includes "* = Mastered" legend', () => {
+  const is1Spirits = SPIRITS_BY_SEASON.IS1;
+  const activeIs1Keys = is1Spirits.flatMap((s) =>
+    SEASON_VARIANTS.IS1.filter((v) => isVariantActive(s, v)).map((v) => ({
+      spiritId: s.id,
+      vName: v,
+      key: `${s.id}_${v}`,
+    })),
+  );
+
+  // Own almost everything, missing only Nox (Base) and Durrry (Infinite)
+  const majorityOwnedProgress: Record<string, 'owned' | 'mastered'> = {};
+  for (const item of activeIs1Keys) {
+    if (
+      !(item.spiritId === 'nox' && item.vName === 'Normal') &&
+      !(item.spiritId === 'durrry' && item.vName === 'Infinite')
+    ) {
+      majorityOwnedProgress[item.key] = item.spiritId === 'specks' ? 'mastered' : 'owned';
+    }
+  }
+
+  const majorityOwnedOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: majorityOwnedProgress,
+    customSelectedKeys: activeIs1Keys.map((k) => k.key),
+  });
+  assert.ok(majorityOwnedOut.rawText.includes('HAVE: The rest'));
+  assert.ok(majorityOwnedOut.rawText.includes('Nox (Base)'));
+  assert.ok(majorityOwnedOut.rawText.includes('Durrry (Infinite)'));
+  assert.ok(majorityOwnedOut.rawText.includes('* = Mastered'));
+  assert.ok(majorityOwnedOut.totalLines <= DISCORD_MAX_LINES);
+
+  // Own only Nox (Base) and Durrry (Infinite), missing the rest
+  const fewOwnedOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: {
+      nox_Normal: 'mastered',
+      durrry_Infinite: 'owned',
+    },
+    customSelectedKeys: activeIs1Keys.map((k) => k.key),
+  });
+  assert.ok(fewOwnedOut.rawText.includes('Nox (Base*)'));
+  assert.ok(fewOwnedOut.rawText.includes('Durrry (Infinite)'));
+  assert.ok(fewOwnedOut.rawText.includes('NEED: The rest'));
+  assert.ok(fewOwnedOut.rawText.includes('* = Mastered'));
+
+  // Missing Only filter when user already owns some spirits -> HAVE: The rest (not HAVE: None)
+  const missingOnlyKeys = activeIs1Keys
+    .filter((item) => !majorityOwnedProgress[item.key])
+    .map((item) => item.key);
+  const missingOnlyOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: majorityOwnedProgress,
+    customSelectedKeys: missingOnlyKeys,
+  });
+  assert.ok(missingOnlyOut.rawText.includes('HAVE: The rest'));
+  assert.equal(missingOnlyOut.rawText.includes('HAVE: None'), false);
+
+  // Owned Only filter when user still misses some spirits -> NEED: The rest (not NEED: None)
+  const ownedOnlyOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: { nox_Normal: 'mastered', durrry_Infinite: 'owned' },
+    customSelectedKeys: ['nox_Normal', 'durrry_Infinite'],
+  });
+  assert.ok(ownedOnlyOut.rawText.includes('NEED: The rest'));
+  assert.equal(ownedOnlyOut.rawText.includes('NEED: None'), false);
+});
+
 test('Discord Safe export uses Out of Time label and every active spirit variant has a real .webp asset', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');

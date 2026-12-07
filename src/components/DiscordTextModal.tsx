@@ -32,7 +32,7 @@ function getAllActiveKeysForSeason(season: SeasonKey): string[] {
 }
 
 function getShortChipName(vName: string): string {
-  if (vName === 'Out of Time (Event)') return 'Event';
+  if (vName === 'Out of Time (Event)') return 'Out of Time';
   if (vName === 'Cheat Master') return 'Cheat';
   if (vName === 'Bounty Hunter') return 'Bounty';
   if (vName === 'Trick or Treat') return 'Trick';
@@ -341,7 +341,7 @@ export function DiscordTextModal({
                       onClick={() => toggleWholeSpirit(spirit.id, activeVariants)}
                       className="flex items-center justify-between gap-2 text-left cursor-pointer w-full"
                     >
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-white leading-tight">
                         <span className="font-mono-tabular text-[11px] text-slate-400 mr-1">
                           {spirit.num}
                         </span>

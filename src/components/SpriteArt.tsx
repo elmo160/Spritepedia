@@ -43,6 +43,11 @@ const RARITY_HEX: Record<Rarity, string> = {
   Mythic: '#EAB308',
 };
 
+const ASSET_ID_ALIASES: Record<string, string[]> = {
+  dash: ['spooky', 'dash'],
+  dump: ['dumpster', 'dump'],
+};
+
 export function SpriteArt({
   spiritId,
   spiritName,
@@ -55,11 +60,11 @@ export function SpriteArt({
 }: SpriteArtProps) {
   const variantSlug = VARIANT_SLUGS[variantName] ?? variantName.toLowerCase();
   const dirs = SEASON_ASSET_DIRS[season];
+  const fileIds = ASSET_ID_ALIASES[spiritId] ?? [spiritId];
 
-  const candidatePaths = [
-    `assets/${dirs[0]}/${spiritId}_${variantSlug}.webp`,
-    `assets/${dirs[1]}/${spiritId}_${variantSlug}.webp`,
-  ];
+  const candidatePaths = fileIds.flatMap((fid) =>
+    dirs.map((dir) => `assets/${dir}/${fid}_${variantSlug}.webp`),
+  );
 
   const [attemptIdx, setAttemptIdx] = useState(0);
   const [showFallback, setShowFallback] = useState(false);

@@ -230,3 +230,38 @@ test('migrateViewSize handles compact, normal, large, and fallback', () => {
   assert.equal(migrateViewSize(null), 'normal');
   assert.equal(migrateViewSize('invalid'), 'normal');
 });
+
+test('Discord Safe export uses Out of Time label and every active spirit variant has a real .webp asset', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { SEASON_ASSET_DIRS, VARIANT_SLUGS } = await import('../data/spiritsData');
+  const { getActiveVariantsForSpirit } = await import('./trackerLogic');
+
+  const safeOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: { 'nox_Out of Time (Event)': 'owned' },
+    customSelectedKeys: ['nox_Out of Time (Event)'],
+  });
+  assert.ok(safeOut.rawText.includes('Nox (Out of Time)'));
+
+  const aliasIds: Record<string, string[]> = {
+    dash: ['spooky', 'dash'],
+    dump: ['dumpster', 'dump'],
+  };
+
+  for (const spirit of ALL_SPIRITS_ORDERED) {
+    const dirs = SEASON_ASSET_DIRS[spirit.season];
+    const fileIds = aliasIds[spirit.id] ?? [spirit.id];
+    for (const vName of getActiveVariantsForSpirit(spirit)) {
+      const slug = VARIANT_SLUGS[vName];
+      const found = fileIds.some((fid) =>
+        dirs.some((dir) =>
+          fs.existsSync(path.resolve('public/assets', dir, `${fid}_${slug}.webp`)),
+        ),
+      );
+      assert.ok(found, `Missing .webp asset for ${spirit.season} ${spirit.id} (${vName})`);
+    }
+  }
+});

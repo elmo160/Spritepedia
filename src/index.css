@@ -94,8 +94,8 @@ body {
 .badge-hacker { background: linear-gradient(135deg, #3A86FF, #7209B7); color: #FFF; }
 .badge-bounty { background: linear-gradient(135deg, #E040FB, #6A00F4); color: #FFF; }
 .badge-trick { background: linear-gradient(135deg, #FF6D00, #DD2C00); color: #FFF; }
-.badge-out { background: linear-gradient(135deg, #0EA5E9, #8B5CF6, #EC4899); color: #FFF; }
-.badge-infinite { background: linear-gradient(135deg, #3B82F6, #8B5CF6, #EC4899); color: #FFF; }
+.badge-out { background: linear-gradient(135deg, #1D4ED8 0%, #6D28D9 48%, #D946EF 100%); color: #FFF; }
+.badge-infinite { background: linear-gradient(135deg, #0EA5E9, #6366F1, #EC4899); color: #FFF; }
 
 /* Rarity tags & Deck container backgrounds */
 .rarity-pill-rare { background-color: rgba(30, 64, 175, 0.55); color: #93C5FD; border: 1px solid #2563EB; }
@@ -127,14 +127,25 @@ body {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(234, 179, 8, 0.2);
 }
 
-/* Deck Slot Backgrounds: rich variant color fill with clean edge contrast */
+/* Deck Slot Backgrounds: opaque base + rich variant color fill (consistent across Missing / Owned / Mastered) */
 .deck-slot-bg-normal {
-  background: linear-gradient(180deg, rgba(100, 116, 139, 0.38) 0%, rgba(51, 65, 85, 0.52) 100%);
+  --slot-fill: linear-gradient(180deg, rgba(100, 116, 139, 0.36) 0%, rgba(51, 65, 85, 0.56) 100%);
+  background: var(--slot-fill), #0b0d18;
 }
 
 .deck-slot-bg-variant {
-  background:
-    radial-gradient(circle at 50% 42%, var(--slot-variant-mid, rgba(139, 92, 246, 0.45)) 0%, var(--slot-variant-edge, rgba(24, 24, 48, 0.88)) 100%);
+  --slot-fill: radial-gradient(circle at 50% 42%, var(--slot-variant-mid, rgba(139, 92, 246, 0.45)) 0%, var(--slot-variant-edge, rgba(24, 24, 48, 0.92)) 100%);
+  background: var(--slot-fill), #0b0d18;
+}
+
+.deck-slot-bg-out {
+  --slot-fill: radial-gradient(circle at 48% 50%, rgba(217, 70, 239, 0.42) 0%, rgba(91, 33, 182, 0.58) 46%, rgba(15, 23, 66, 0.96) 100%);
+  background: var(--slot-fill), #080b1c;
+}
+
+.deck-slot-bg-infinite {
+  --slot-fill: linear-gradient(150deg, rgba(14, 165, 233, 0.34) 0%, rgba(99, 102, 241, 0.44) 48%, rgba(219, 39, 119, 0.42) 100%);
+  background: var(--slot-fill), #0b0b1a;
 }
 
 /* Pastel holographic rainbow matching Fortnite Especial tag (img1) */
@@ -150,14 +161,15 @@ body {
   color: transparent;
 }
 
-/* Rainbow border for Owned non-normal variants in Sprite Deck (preserving inner variant color) */
+/* Rainbow border for Owned non-normal variants in Sprite Deck (isolated to 2px border ring) */
 .garden-border-rainbow {
   border: 2px solid transparent;
   background-image:
-    radial-gradient(circle at 50% 45%, var(--slot-variant-mid, rgba(139, 92, 246, 0.48)) 0%, var(--slot-variant-edge, rgba(18, 22, 42, 0.92)) 100%),
+    var(--slot-fill),
+    linear-gradient(#0b0d18, #0b0d18),
     linear-gradient(115deg, #FFB0BE, #FFF29C, #A8FAD1, #9AE7FF, #C9ADFF, #FFA4DF);
   background-origin: border-box;
-  background-clip: padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
   box-shadow: 0 0 14px rgba(154, 231, 255, 0.3);
 }
 

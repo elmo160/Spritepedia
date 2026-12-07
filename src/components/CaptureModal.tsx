@@ -51,12 +51,17 @@ function getAllActiveKeysForSpirits(spirits: Spirit[]): string[] {
 
 function getShortChipName(vName: string): string {
   if (vName === 'Normal') return 'Base';
-  if (vName === 'Out of Time (Event)') return 'Event';
+  if (vName === 'Out of Time (Event)') return 'Out of Time';
   if (vName === 'Cheat Master') return 'Cheat';
   if (vName === 'Bounty Hunter') return 'Bounty';
   if (vName === 'Trick or Treat') return 'Trick';
   if (vName === 'Holofoil') return 'Holo';
   return vName;
+}
+
+function getCompactTileLabel(vName: string): string {
+  if (vName === 'Out of Time (Event)') return 'Out';
+  return getShortChipName(vName);
 }
 
 export function CaptureModal({
@@ -394,7 +399,7 @@ export function CaptureModal({
                       onClick={() => toggleWholeSpirit(spirit.id, activeVariants)}
                       className="flex items-center justify-between gap-2 text-left cursor-pointer w-full"
                     >
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-white leading-tight">
                         <span className="font-mono-tabular text-[11px] text-slate-400 mr-1">
                           {spirit.num}
                         </span>
@@ -516,7 +521,7 @@ export function CaptureModal({
                       className={`rounded-xl p-3 flex flex-col gap-2 garden-card-${rarityLower}`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-display font-bold text-xs text-white truncate">
+                        <span className="font-display font-bold text-xs text-white leading-tight">
                           <span className="font-mono-tabular text-[11px] text-slate-300 mr-1">
                             {spirit.num}
                           </span>
@@ -550,7 +555,7 @@ export function CaptureModal({
                                 fallbackSize="sm"
                               />
                               <span className="text-[8px] font-extrabold uppercase tracking-tight leading-none text-white/90 truncate max-w-full">
-                                {getShortChipName(v)}
+                                {getCompactTileLabel(v)}
                               </span>
                               {state === 'mastered' && (
                                 <Crown className="w-3 h-3 text-amber-300 absolute top-0.5 right-0.5" />

@@ -67,21 +67,21 @@ const TABLE_DENSITY: Record<
   }
 > = {
   compact: {
-    nameColWidth: 'minmax(160px, 200px)',
+    nameColWidth: 'minmax(175px, 210px)',
     slotMinWidth: '72px',
     slotHeight: 'h-[76px] sm:h-[86px]',
     spriteSize: 'w-12 h-12 sm:w-14 sm:h-14 shrink-0',
     fallbackSize: 'sm',
   },
   normal: {
-    nameColWidth: 'minmax(185px, 230px)',
+    nameColWidth: 'minmax(200px, 240px)',
     slotMinWidth: '88px',
     slotHeight: 'h-[92px] sm:h-[110px]',
     spriteSize: 'w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] shrink-0',
     fallbackSize: 'sm',
   },
   large: {
-    nameColWidth: 'minmax(205px, 255px)',
+    nameColWidth: 'minmax(220px, 265px)',
     slotMinWidth: '112px',
     slotHeight: 'h-[118px] sm:h-[136px]',
     spriteSize: 'w-[82px] h-[82px] sm:w-[96px] sm:h-[96px] shrink-0',
@@ -209,13 +209,18 @@ export function MatrixTable({
       {filteredSpirits.map((spirit) => (
         <div key={spirit.id} className="contents">
           {/* Spirit Info Column */}
-          <div className="flex flex-col gap-1.5 py-2 px-2">
-            <div className="flex items-center justify-between gap-1.5">
-              <span className="font-display font-bold text-sm sm:text-[15px] text-white leading-tight truncate">
-                <span className="font-mono-tabular text-xs font-bold text-[var(--text-muted)] mr-1.5">
-                  {spirit.num}
-                </span>
-                {spirit.name}
+          <div className="flex flex-col gap-2 py-2 px-2">
+            <span className="font-display font-bold text-sm sm:text-[15px] text-white leading-snug break-words">
+              <span className="font-mono-tabular text-xs font-bold text-[var(--text-muted)] mr-1.5">
+                {spirit.num}
+              </span>
+              {spirit.name}
+            </span>
+            <div className="flex items-center justify-between gap-2 text-[11px] font-bold tracking-wide">
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] uppercase tracking-wider rarity-pill-${spirit.rarity.toLowerCase()}`}
+              >
+                {spirit.rarity}
               </span>
               {!readOnly && (
                 <div className="flex items-center gap-1 shrink-0">
@@ -248,13 +253,6 @@ export function MatrixTable({
                   </button>
                 </div>
               )}
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-bold tracking-wide">
-              <span
-                className={`px-2 py-0.5 rounded text-[10px] uppercase tracking-wider rarity-pill-${spirit.rarity.toLowerCase()}`}
-              >
-                {spirit.rarity}
-              </span>
             </div>
           </div>
 

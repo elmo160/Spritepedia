@@ -186,7 +186,7 @@ export function HorizontalVariantView({
                   />
                 </div>
 
-                <span className="w-full text-center font-display font-bold text-xs sm:text-sm text-white truncate">
+                <span className="w-full text-center font-display font-bold text-xs sm:text-sm text-white leading-tight line-clamp-2">
                   <span className="font-mono-tabular text-[11px] text-[var(--text-muted)] mr-1">
                     {spirit.num}
                   </span>

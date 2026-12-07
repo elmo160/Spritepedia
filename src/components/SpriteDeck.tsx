@@ -114,8 +114,8 @@ const DENSITY_CLASSES: Record<
   },
 };
 
-function getCompactVariantTag(vName: string): string {
-  if (vName === 'Out of Time (Event)') return 'Event';
+function getCompactVariantTag(vName: string, viewSize: ViewSize): string {
+  if (vName === 'Out of Time (Event)') return viewSize === 'compact' ? 'Out' : 'Out of Time';
   if (vName === 'Cheat Master') return 'Cheat';
   if (vName === 'Bounty Hunter') return 'Bounty';
   if (vName === 'Trick or Treat') return 'Trick';
@@ -218,7 +218,13 @@ export function SpriteDeck({
     const seasonTag = getSeasonShortTag(spirit.season);
     const colors = VARIANT_SLOT_COLORS[vName] ?? VARIANT_SLOT_COLORS.Normal;
 
-    const bgClass = isNormal ? 'deck-slot-bg-normal' : 'deck-slot-bg-variant';
+    const bgClass = isNormal
+      ? 'deck-slot-bg-normal'
+      : vName === 'Out of Time (Event)'
+        ? 'deck-slot-bg-out'
+        : vName === 'Infinite'
+          ? 'deck-slot-bg-infinite'
+          : 'deck-slot-bg-variant';
     let borderClass = 'border border-white/15 opacity-40 grayscale cursor-not-allowed';
     if (isMastered) {
       borderClass = 'garden-border-mastered cursor-pointer hover:-translate-y-0.5';
@@ -233,13 +239,16 @@ export function SpriteDeck({
       '--slot-variant-edge': colors.edge,
     } as CSSProperties;
 
+    const isOutFull = vName === 'Out of Time (Event)' && viewSize !== 'compact';
     const slotInner = (
       <>
         <div className="flex items-center justify-between gap-1 w-full z-10 shrink-0">
           <span
-            className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wide whitespace-nowrap truncate max-w-[66%] ${getVariantBadgeClass(vName)}`}
+            className={`px-1.5 py-0.5 rounded font-extrabold uppercase tracking-wide whitespace-nowrap ${
+              isOutFull ? 'text-[8.5px] max-w-[74%]' : 'text-[9px] max-w-[68%] truncate'
+            } ${getVariantBadgeClass(vName)}`}
           >
-            {getCompactVariantTag(vName)}
+            {getCompactVariantTag(vName, viewSize)}
           </span>
           <span
             className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold whitespace-nowrap shrink-0 ${SEASON_TAG_STYLE[spirit.season]}`}
@@ -262,11 +271,11 @@ export function SpriteDeck({
         </div>
 
         {showSpiritFooter && (
-          <div className="w-full flex items-center justify-center gap-1 z-10 shrink-0 pt-0.5">
-            <span className="font-mono-tabular text-[10px] font-bold text-slate-300 shrink-0">
-              {spirit.num}
-            </span>
-            <span className="font-display text-[11px] font-bold text-white truncate">
+          <div className="w-full flex items-center justify-center gap-1 z-10 shrink-0 pt-0.5 text-center leading-tight">
+            <span className="font-display text-[11px] font-bold text-white line-clamp-2">
+              <span className="font-mono-tabular text-[10px] font-bold text-slate-300 mr-1">
+                {spirit.num}
+              </span>
               {spirit.name}
             </span>
           </div>
@@ -329,13 +338,13 @@ export function SpriteDeck({
             className={`rounded-2xl ${density.cardPadding} flex flex-col garden-card-${rarityLower}`}
           >
             {/* Card Header: Rarity dot + #Num + Spirit Name */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={`w-3.5 h-3.5 rounded-full shrink-0 ${RARITY_DOT_STYLE[spirit.rarity]}`}
                   aria-hidden="true"
                 />
-                <h3 className={`font-display font-extrabold ${density.titleSize} text-white truncate`}>
+                <h3 className={`font-display font-extrabold ${density.titleSize} text-white leading-tight break-words`}>
                   <span className="font-mono-tabular text-sm sm:text-base font-bold text-slate-400 mr-2">
                     {spirit.num}
                   </span>

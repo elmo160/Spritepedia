@@ -43,7 +43,7 @@ interface SelectedSpiritVariants {
 
 function getShortVariantLabel(vName: string): string {
   if (vName === 'Normal') return 'Base';
-  if (vName === 'Out of Time (Event)') return 'Event';
+  if (vName === 'Out of Time (Event)') return 'Out of Time';
   if (vName === 'Cheat Master') return 'Cheat';
   if (vName === 'Bounty Hunter') return 'Bounty';
   if (vName === 'Trick or Treat') return 'Trick';

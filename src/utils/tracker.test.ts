@@ -305,6 +305,32 @@ test('Discord Safe export uses smart "The rest" compression and includes "* = Ma
   });
   assert.ok(ownedOnlyOut.rawText.includes('NEED: The rest'));
   assert.equal(ownedOnlyOut.rawText.includes('NEED: None'), false);
+
+  // Owning 100% of season -> HAVE: All / NEED: None (without listing every spirit)
+  const allOwnedProgress: Record<string, 'owned'> = {};
+  for (const item of activeIs1Keys) allOwnedProgress[item.key] = 'owned';
+  const allOwnedOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: allOwnedProgress,
+    customSelectedKeys: activeIs1Keys.map((k) => k.key),
+  });
+  assert.ok(allOwnedOut.rawText.includes('HAVE: All'));
+  assert.ok(allOwnedOut.rawText.includes('NEED: None'));
+  assert.equal(allOwnedOut.rawText.includes('Specks'), false);
+
+  // Missing 100% of season -> HAVE: None / NEED: All (without listing every spirit)
+  const noneOwnedOut = generateDiscordText({
+    season: 'IS1',
+    scope: 'custom',
+    format: 'discord-safe',
+    progress: {},
+    customSelectedKeys: activeIs1Keys.map((k) => k.key),
+  });
+  assert.ok(noneOwnedOut.rawText.includes('HAVE: None'));
+  assert.ok(noneOwnedOut.rawText.includes('NEED: All'));
+  assert.equal(noneOwnedOut.rawText.includes('Specks'), false);
 });
 
 test('Discord Safe export uses Out of Time label and every active spirit variant has a real .webp asset', async () => {

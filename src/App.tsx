@@ -99,10 +99,6 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<TabKey>(() =>
     migrateTabKey(localStorage.getItem(STORAGE_KEYS.tab)),
   );
-  const [lastSeasonTab, setLastSeasonTab] = useState<SeasonKey>(() => {
-    const t = migrateTabKey(localStorage.getItem(STORAGE_KEYS.tab));
-    return t === 'Garden' ? 'IS1' : t;
-  });
   const [progress, setProgress] = useState<ProgressMap>(readInitialProgress);
   const [viewSize, setViewSize] = useState<ViewSize>(() =>
     migrateViewSize(localStorage.getItem(STORAGE_KEYS.viewSize)),
@@ -196,8 +192,8 @@ export default function App() {
 
   const handleSwitchTab = (tab: TabKey) => {
     setCurrentTab(tab);
-    if (tab !== 'Garden') {
-      setLastSeasonTab(tab);
+    if (tab === 'Garden') {
+      setDiscordModalOpen(false);
     }
     setSearchQuery('');
   };
@@ -300,14 +296,16 @@ export default function App() {
             Take Capture
           </button>
 
-          <button
-            type="button"
-            onClick={() => setDiscordModalOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-bold bg-[#5865F2] hover:bg-[#4752C4] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <FileText className="w-4 h-4" />
-            Discord Text
-          </button>
+          {!isDeck && (
+            <button
+              type="button"
+              onClick={() => setDiscordModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-bold bg-[#5865F2] hover:bg-[#4752C4] text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FileText className="w-4 h-4" />
+              Discord Text
+            </button>
+          )}
 
           {/* View Size Density Toggle (Compact / Normal / Large) */}
           <div
@@ -553,12 +551,14 @@ export default function App() {
       />
 
       {/* Discord Text Generator Modal */}
-      <DiscordTextModal
-        isOpen={discordModalOpen}
-        season={currentTab === 'Garden' ? lastSeasonTab : currentTab}
-        progress={progress}
-        onClose={() => setDiscordModalOpen(false)}
-      />
+      {!isDeck && (
+        <DiscordTextModal
+          isOpen={discordModalOpen}
+          season={currentTab}
+          progress={progress}
+          onClose={() => setDiscordModalOpen(false)}
+        />
+      )}
 
       {/* Discord Image Capture Modal */}
       <CaptureModal

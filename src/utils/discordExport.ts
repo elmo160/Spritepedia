@@ -93,6 +93,7 @@ function packEntriesIntoLineBudget(
 interface SeasonTotals {
   ownedCount: number;
   missingCount: number;
+  totalCount: number;
 }
 
 function formatDiscordSafe(
@@ -139,15 +140,23 @@ function formatDiscordSafe(
   if (haveEntries.length === 0 && needEntries.length === 0) {
     lines = ['No variants selected.'];
   } else if (needEntries.length === 0) {
-    const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, contentMaxLines - 1);
-    const needFallback =
-      seasonTotals.missingCount > 0 ? 'NEED: The rest' : 'NEED: None (Complete)';
-    lines = [...haveLines, needFallback, legendLine];
+    if (seasonTotals.missingCount === 0 && haveVariantCount === seasonTotals.totalCount) {
+      lines = ['HAVE: All', 'NEED: None', legendLine];
+    } else {
+      const haveLines = packEntriesIntoLineBudget('HAVE:', haveEntries, contentMaxLines - 1);
+      const needFallback =
+        seasonTotals.missingCount > 0 ? 'NEED: The rest' : 'NEED: None';
+      lines = [...haveLines, needFallback, legendLine];
+    }
   } else if (haveEntries.length === 0) {
-    const needLines = packEntriesIntoLineBudget('NEED:', needEntries, contentMaxLines - 1);
-    const haveFallback =
-      seasonTotals.ownedCount > 0 ? 'HAVE: The rest' : 'HAVE: None';
-    lines = [haveFallback, ...needLines, legendLine];
+    if (seasonTotals.ownedCount === 0 && needVariantCount === seasonTotals.totalCount) {
+      lines = ['HAVE: None', 'NEED: All', legendLine];
+    } else {
+      const needLines = packEntriesIntoLineBudget('NEED:', needEntries, contentMaxLines - 1);
+      const haveFallback =
+        seasonTotals.ownedCount > 0 ? 'HAVE: The rest' : 'HAVE: None';
+      lines = [haveFallback, ...needLines, legendLine];
+    }
   } else {
     const maxVariants = Math.max(haveVariantCount, needVariantCount);
     const minVariants = Math.min(haveVariantCount, needVariantCount);
@@ -317,5 +326,9 @@ export function generateDiscordText(options: DiscordExportOptions): DiscordExpor
     return formatGridBlocks(season, selectedEntries, progress);
   }
 
-  return formatDiscordSafe(selectedEntries, progress, { ownedCount, missingCount });
+  return formatDiscordSafe(selectedEntries, progress, {
+    ownedCount,
+    missingCount,
+    totalCount: ownedCount + missingCount,
+  });
 }

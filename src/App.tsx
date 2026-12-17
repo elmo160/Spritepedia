@@ -466,6 +466,7 @@ export default function App() {
             <option value="epic">Epic</option>
             <option value="legendary">Legendary</option>
             <option value="mythic">Mythic</option>
+            <option value="unknown">Unknown</option>
           </select>
 
           <select

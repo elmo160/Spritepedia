@@ -41,6 +41,7 @@ const RARITY_DOT_STYLE: Record<Rarity, string> = {
   Epic: 'bg-[#A855F7] border-2 border-[#F3E8FF] shadow-[0_0_10px_rgba(168,85,247,0.85)]',
   Legendary: 'bg-[#F97316] border-2 border-[#FFEDD5] shadow-[0_0_10px_rgba(249,115,22,0.85)]',
   Mythic: 'bg-[#EAB308] border-2 border-[#FEF9C3] shadow-[0_0_10px_rgba(234,179,8,0.85)]',
+  Unknown: 'bg-[#64748B] border-2 border-[#CBD5E1] shadow-[0_0_10px_rgba(100,116,139,0.75)]',
 };
 
 const SEASON_TAG_STYLE: Record<SeasonKey, string> = {
@@ -65,8 +66,9 @@ const VARIANT_SLOT_COLORS: Record<string, { mid: string; edge: string }> = {
   'Trick or Treat': { mid: 'rgba(255, 109, 0, 0.44)', edge: 'rgba(124, 45, 18, 0.82)' },
   Fortune: { mid: 'rgba(239, 68, 68, 0.44)', edge: 'rgba(127, 29, 29, 0.82)' },
   Cursed: { mid: 'rgba(16, 185, 129, 0.42)', edge: 'rgba(17, 94, 89, 0.84)' },
-  'Out of Time (Event)': { mid: 'rgba(14, 165, 233, 0.44)', edge: 'rgba(109, 40, 217, 0.82)' },
   Infinite: { mid: 'rgba(139, 92, 246, 0.48)', edge: 'rgba(76, 29, 149, 0.84)' },
+  Frozen: { mid: 'rgba(56, 189, 248, 0.46)', edge: 'rgba(7, 89, 133, 0.88)' },
+  'Out of Time (Event)': { mid: 'rgba(14, 165, 233, 0.44)', edge: 'rgba(109, 40, 217, 0.82)' },
 };
 
 const DENSITY_CLASSES: Record<
@@ -220,11 +222,13 @@ export function SpriteDeck({
 
     const bgClass = isNormal
       ? 'deck-slot-bg-normal'
-      : vName === 'Out of Time (Event)'
-        ? 'deck-slot-bg-out'
-        : vName === 'Infinite'
-          ? 'deck-slot-bg-infinite'
-          : 'deck-slot-bg-variant';
+      : vName === 'Frozen'
+        ? 'deck-slot-bg-frozen'
+        : vName === 'Out of Time (Event)'
+          ? 'deck-slot-bg-out'
+          : vName === 'Infinite'
+            ? 'deck-slot-bg-infinite'
+            : 'deck-slot-bg-variant';
     let borderClass = 'border border-white/15 opacity-40 grayscale cursor-not-allowed';
     if (isMastered) {
       borderClass = 'garden-border-mastered cursor-pointer hover:-translate-y-0.5';

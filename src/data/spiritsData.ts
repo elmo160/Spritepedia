@@ -1,6 +1,6 @@
 export type SeasonKey = 'CH7S3' | 'CH7S4' | 'CH7S5' | 'IS1';
 export type TabKey = SeasonKey | 'Garden';
-export type Rarity = 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
+export type Rarity = 'Rare' | 'Epic' | 'Legendary' | 'Mythic' | 'Unknown';
 export type VariantStatus = 'Available' | 'Blocked' | 'Unavailable' | 'Unreleased' | 'Not Exist';
 
 export interface VariantEntry {
@@ -63,8 +63,9 @@ export const VARIANT_SLUGS: Record<string, string> = {
   'Trick or Treat': 'trick',
   Fortune: 'fortune',
   Cursed: 'cursed',
-  'Out of Time (Event)': 'out',
   Infinite: 'infinite',
+  Frozen: 'frozen',
+  'Out of Time (Event)': 'out',
 };
 
 export const VARIANT_SHORT_HEADERS: Record<string, string> = {
@@ -82,15 +83,16 @@ export const VARIANT_SHORT_HEADERS: Record<string, string> = {
   'Trick or Treat': 'TRICK',
   Fortune: 'FORTUNE',
   Cursed: 'CURSED',
-  'Out of Time (Event)': 'EVENT',
   Infinite: 'INFINITE',
+  Frozen: 'FROZEN',
+  'Out of Time (Event)': 'EVENT',
 };
 
 export const SEASON_VARIANTS: Record<SeasonKey, string[]> = {
   CH7S3: ['Normal', 'Gold', 'Quack', 'Gummy', 'Galaxy', 'Cube', 'Gem', 'Holofoil'],
   CH7S4: ['Normal', 'Gold', 'Cheat Master', 'Quack', 'Hacker', 'Bounty Hunter', 'Trick or Treat'],
   CH7S5: ['Normal', 'Fortune', 'Cursed', 'Gold'],
-  IS1: ['Normal', 'Out of Time (Event)', 'Infinite'],
+  IS1: ['Normal', 'Infinite', 'Frozen', 'Out of Time (Event)'],
 };
 
 export const ALL_VARIANTS_ORDER: string[] = [
@@ -108,8 +110,9 @@ export const ALL_VARIANTS_ORDER: string[] = [
   'Trick or Treat',
   'Fortune',
   'Cursed',
-  'Out of Time (Event)',
   'Infinite',
+  'Frozen',
+  'Out of Time (Event)',
 ];
 
 export const VARIANT_DESCRIPTIONS: Record<string, string> = {
@@ -128,6 +131,7 @@ export const VARIANT_DESCRIPTIONS: Record<string, string> = {
   Fortune: 'Reveals nearby Chests.',
   Cursed: 'Increases chance of rare Sprite variants, water damages you.',
   Infinite: 'While in Infinite POIs, passively gain Sprite Dust every few seconds.',
+  Frozen: 'Ability unknown yet.',
   'Out of Time (Event)': 'While in Infinite POIs, passively gain Sprite Dust every few seconds.',
 };
 
@@ -550,49 +554,65 @@ export const SPIRITS_BY_SEASON: Record<SeasonKey, Spirit[]> = {
       [['Available', '2,000'], ['Not Exist', '2,500'], ['Not Exist', '2,500'], ['Not Exist', '2,500']]),
   ],
 
-  // Exact ∞ S1 sheet order (#070 - #079) & variant order:
-  // [Normal, Out of Time (Event), Infinite]
+  // Exact ∞ S1 sheet order (#070 - #083) & variant order:
+  // [Normal, Infinite, Frozen, Out of Time (Event)]
   IS1: [
     is1Spirit('nox', 70, 'Nox', 'Legendary', 'Nox Haste',
       'All cooldown and recharge times are reduced!',
       'Reduction increases with each Level Up!',
-      [['Available', '100'], ['Available', '2,100'], ['Available', '2,100']], false),
+      [['Available', '100'], ['Available', '2,100'], ['Not Exist', '-'], ['Available', '2,100']], false),
     is1Spirit('specks', 71, 'Specks', 'Rare', 'Shared Wisdom',
       'Sprites in your inventory gain a percentage of the Sprite XP you gain.',
       'Percentage increases with each Level Up!',
-      [['Available', '1,250'], ['Not Exist', '1,500'], ['Available', '1,500']], false),
+      [['Available', '1,250'], ['Available', '1,500'], ['Not Exist', '-'], ['Not Exist', '1,500']], false),
     is1Spirit('stitchup', 72, 'Stitchup', 'Rare', 'First Aid',
       'All healing effects now heal for more!',
       'Bonus increases with each Level Up!',
-      [['Available', '1,250'], ['Not Exist', '1,500'], ['Available', '1,500']], false),
+      [['Available', '1,250'], ['Available', '1,500'], ['Not Exist', '-'], ['Not Exist', '1,500']], false),
     is1Spirit('fixem', 73, 'Fixem', 'Rare', 'Suped Up',
       'Vehicles you ride have extra health and consume fuel more slowly.',
       'Extra health increases with each Level Up!',
-      [['Available', '1,250'], ['Not Exist', '1,500'], ['Available', '1,500']], false),
+      [['Available', '1,250'], ['Available', '1,500'], ['Not Exist', '-'], ['Not Exist', '1,500']], false),
     is1Spirit('burdie', 74, 'Burdie', 'Epic', 'Shared Snacks',
       'Allies near you get a portion of any healing consumable you use.',
       'Shared amount increases with each Level Up!',
-      [['Available', '1,250'], ['Not Exist', '1,500'], ['Available', '1,500']], false),
+      [['Available', '1,250'], ['Available', '1,500'], ['Not Exist', '-'], ['Not Exist', '1,500']], false),
     is1Spirit('maddival', 75, 'Maddival', 'Epic', "Knight's Resolve",
       'When your shield breaks, a shield bubble jr. spawns on top of you!',
       'Bubble duration increases with each Level Up!',
-      [['Available', '1,500'], ['Not Exist', '1,800'], ['Available', '1,800']], true),
+      [['Available', '1,500'], ['Available', '1,800'], ['Not Exist', '-'], ['Not Exist', '1,800']], true),
     is1Spirit('durrry', 76, 'Durrry', 'Epic', 'Hearty Gains',
       'Chance to find food when looting containers and food grants bonus healing!',
       'Chance increases with each Level Up!',
-      [['Available', '1,500'], ['Not Exist', '1,800'], ['Available', '1,800']], true),
+      [['Available', '1,500'], ['Available', '1,800'], ['Not Exist', '-'], ['Not Exist', '1,800']], true),
     is1Spirit('cammo', 77, 'Cammo', 'Legendary', 'Full Armory',
       'Gain ammo with each Level Up!',
       'At max level, each elimination grants ammo!',
-      [['Available', '1,750'], ['Not Exist', '2,100'], ['Available', '2,100']], true),
+      [['Available', '1,750'], ['Available', '2,100'], ['Not Exist', '-'], ['Not Exist', '2,100']], true),
     is1Spirit('dirk', 78, 'Dirk', 'Legendary', 'Silent Infil',
       'Remaining crouched for a few seconds grants cloak for a duration.',
       'Duration increases with each Level Up!',
-      [['Available', '1,750'], ['Not Exist', '2,100'], ['Available', '2,100']], true),
+      [['Available', '1,750'], ['Available', '2,100'], ['Not Exist', '-'], ['Not Exist', '2,100']], true),
     is1Spirit('fin', 79, 'Fin', 'Mythic', '',
       "While you're an Infinite and at max level, you can equip 2 Infinite rarity items.",
       'Eliminating other Infinites levels this sprite up to max.',
-      [['Available', '2,000'], ['Not Exist', '2,400'], ['Available', '2,400']], true),
+      [['Available', '2,000'], ['Available', '2,400'], ['Not Exist', '-'], ['Not Exist', '2,400']], true),
+    is1Spirit('pepps', 80, 'Pepp', 'Unknown', 'Spicy Strides',
+      'When you sprint, gain Spicy for a few seconds.',
+      'Decreased cooldown with each Level Up!',
+      [['Available', '-'], ['Available', '-'], ['Available', '-'], ['Not Exist', '-']], true),
+    is1Spirit('chiri', 81, 'Chiri', 'Unknown', 'Cheer Up',
+      'You get revived and revive your allies faster.',
+      'Revive speed increases with each Level Up!',
+      [['Available', '-'], ['Available', '-'], ['Available', '-'], ['Not Exist', '-']], true),
+    is1Spirit('snow', 82, 'Snowbud', 'Unknown', 'Snowy Surprise',
+      'Power up your sliding with ice, allowing you to slide faster.',
+      'Speed increases with each Level Up!',
+      [['Available', '-'], ['Available', '-'], ['Available', '-'], ['Not Exist', '-']], true),
+    is1Spirit('glitch', 83, 'Glitch', 'Unknown', '404 Error',
+      "Upgrades a random item in the player's inventory with each Level Up!",
+      '',
+      [['Available', '-'], ['Available', '-'], ['Available', '-'], ['Not Exist', '-']], true),
   ],
 };
 

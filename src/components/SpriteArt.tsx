@@ -32,8 +32,9 @@ const VARIANT_HEX: Record<string, string> = {
   trick: '#FF6D00',
   fortune: '#EF4444',
   cursed: '#059669',
-  out: '#0EA5E9',
   infinite: '#8B5CF6',
+  frozen: '#38BDF8',
+  out: '#0EA5E9',
 };
 
 const RARITY_HEX: Record<Rarity, string> = {
@@ -41,6 +42,7 @@ const RARITY_HEX: Record<Rarity, string> = {
   Epic: '#A855F7',
   Legendary: '#F97316',
   Mythic: '#EAB308',
+  Unknown: '#64748B',
 };
 
 const ASSET_ID_ALIASES: Record<string, string[]> = {

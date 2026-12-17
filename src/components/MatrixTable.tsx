@@ -50,8 +50,9 @@ export function getVariantBadgeClass(vName: string): string {
     'Trick or Treat': 'badge-trick',
     Fortune: 'badge-fortune',
     Cursed: 'badge-cursed',
-    'Out of Time (Event)': 'badge-out',
     Infinite: 'badge-infinite',
+    Frozen: 'badge-frozen',
+    'Out of Time (Event)': 'badge-out',
   };
   return map[vName] ?? 'badge-normal';
 }

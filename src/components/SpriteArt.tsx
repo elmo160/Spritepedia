@@ -50,6 +50,8 @@ const ASSET_ID_ALIASES: Record<string, string[]> = {
   dump: ['dumpster', 'dump'],
 };
 
+const PNG_FIRST_IS1_IDS = new Set(['pepp', 'chiri', 'snow', 'glitch']);
+
 export function SpriteArt({
   spiritId,
   spiritName,
@@ -63,9 +65,14 @@ export function SpriteArt({
   const variantSlug = VARIANT_SLUGS[variantName] ?? variantName.toLowerCase();
   const dirs = SEASON_ASSET_DIRS[season];
   const fileIds = ASSET_ID_ALIASES[spiritId] ?? [spiritId];
+  const preferPng =
+    season === 'IS1' && (variantSlug === 'frozen' || PNG_FIRST_IS1_IDS.has(spiritId));
+  const extensions = preferPng ? ['png', 'webp'] : ['webp', 'png'];
 
   const candidatePaths = fileIds.flatMap((fid) =>
-    dirs.map((dir) => `assets/${dir}/${fid}_${variantSlug}.webp`),
+    dirs.flatMap((dir) =>
+      extensions.map((ext) => `assets/${dir}/${fid}_${variantSlug}.${ext}`),
+    ),
   );
 
   const [attemptIdx, setAttemptIdx] = useState(0);

@@ -24,6 +24,7 @@ const LEGACY_ID_MAP: Record<string, string> = {
   dumpster: 'dump',
   compass: 'wayfinder',
   map: 'exmarks',
+  pepps: 'pepp',
 };
 
 const LEGACY_VARIANT_MAP: Record<string, string> = {

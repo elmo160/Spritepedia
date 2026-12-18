@@ -117,11 +117,13 @@ test('State cycling, progress calculation, half cost on mastery, and migration w
     'map_Gold': 'mastered',
     'sonic_Bounty Hunt': 'collected',
     'nox_Out of Time': 'mastered',
+    pepps_Frozen: 'owned',
   });
   assert.equal(migrated['dash_Normal'], 'owned');
   assert.equal(migrated['exmarks_Gold'], 'mastered');
   assert.equal(migrated['sonic_Bounty Hunter'], 'owned');
   assert.equal(migrated['nox_Out of Time (Event)'], 'mastered');
+  assert.equal(migrated['pepp_Frozen'], 'owned');
 
   assert.equal(migrateTabKey('S3'), 'CH7S3');
   assert.equal(migrateTabKey('S4'), 'CH7S4');
@@ -132,7 +134,7 @@ test('State cycling, progress calculation, half cost on mastery, and migration w
   let progress = setVariantProgress({}, 'nox', 'Normal', 'owned');
   progress = setVariantProgress(progress, 'stitchup', 'Infinite', 'mastered');
   const stats = calculateProgress(SPIRITS_BY_SEASON.IS1, progress);
-  assert.equal(stats.total, 33);
+  assert.equal(stats.total, 43);
   assert.equal(stats.owned, 2);
   assert.equal(stats.mastered, 1);
 
@@ -175,8 +177,7 @@ test('Discord export omits season in Safe mode, uses inline ``` with 11-line blo
   assert.equal(is1Grid.maxLinesPerBlock, DISCORD_GRID_MAX_LINES);
   assert.ok(is1Grid.rawText.startsWith('```BASE | INFINITE | FROZEN | EVENT\n'));
   assert.ok(is1Grid.rawText.endsWith('|```'));
-  // Nox has Base, Infinite, NOT Frozen (➖), and Event
-  assert.ok(is1Grid.rawText.includes('|✅|❌|➖|✅|'));
+  assert.equal(is1Grid.rawText.includes('➖'), false);
   assert.ok(is1Grid.rawText.includes('Nox'));
   assert.ok(is1Grid.rawText.includes('Pepp'));
   assert.ok(is1Grid.rawText.includes('👑'));
@@ -336,13 +337,20 @@ test('Discord Safe export uses smart "The rest" compression and includes "* = Ma
   assert.equal(noneOwnedOut.rawText.includes('Specks'), false);
 });
 
-test('IS1 #80-#83 new spirits, Frozen variant, and Out of Time last ordering are accurate', async () => {
+test('IS1 #80-#83 new spirits, Frozen variant for all IS1 spirits, and Out of Time last ordering are accurate', async () => {
   const { ALL_VARIANTS_ORDER, VARIANT_DESCRIPTIONS } = await import('../data/spiritsData');
   assert.equal(ALL_VARIANTS_ORDER[ALL_VARIANTS_ORDER.length - 1], 'Out of Time (Event)');
   assert.equal(ALL_VARIANTS_ORDER[ALL_VARIANTS_ORDER.length - 2], 'Frozen');
-  assert.equal(VARIANT_DESCRIPTIONS.Frozen, 'Ability unknown yet.');
+  assert.equal(
+    VARIANT_DESCRIPTIONS.Frozen,
+    'Low chance of finding very rare loot in each chest opened.',
+  );
 
-  const pepp = SPIRITS_BY_SEASON.IS1.find((s) => s.id === 'pepps')!;
+  for (const spirit of SPIRITS_BY_SEASON.IS1) {
+    assert.equal(isVariantActive(spirit, 'Frozen'), true, `${spirit.name} should have Frozen active`);
+  }
+
+  const pepp = SPIRITS_BY_SEASON.IS1.find((s) => s.id === 'pepp')!;
   const chiri = SPIRITS_BY_SEASON.IS1.find((s) => s.id === 'chiri')!;
   const snow = SPIRITS_BY_SEASON.IS1.find((s) => s.id === 'snow')!;
   const glitch = SPIRITS_BY_SEASON.IS1.find((s) => s.id === 'glitch')!;
@@ -350,7 +358,7 @@ test('IS1 #80-#83 new spirits, Frozen variant, and Out of Time last ordering are
   assert.equal(pepp.num, '#80');
   assert.equal(pepp.name, 'Pepp');
   assert.equal(pepp.skill_name, 'Spicy Strides');
-  assert.equal(pepp.rarity, 'Unknown');
+  assert.equal(pepp.rarity, 'Rare');
   assert.equal(isVariantActive(pepp, 'Normal'), true);
   assert.equal(isVariantActive(pepp, 'Infinite'), true);
   assert.equal(isVariantActive(pepp, 'Frozen'), true);
@@ -359,21 +367,24 @@ test('IS1 #80-#83 new spirits, Frozen variant, and Out of Time last ordering are
   assert.equal(chiri.num, '#81');
   assert.equal(chiri.name, 'Chiri');
   assert.equal(chiri.skill_name, 'Cheer Up');
+  assert.equal(chiri.rarity, 'Epic');
   assert.equal(isVariantActive(chiri, 'Frozen'), true);
 
   assert.equal(snow.num, '#82');
   assert.equal(snow.name, 'Snowbud');
   assert.equal(snow.skill_name, 'Snowy Surprise');
+  assert.equal(snow.rarity, 'Legendary');
   assert.equal(isVariantActive(snow, 'Frozen'), true);
 
   assert.equal(glitch.num, '#83');
   assert.equal(glitch.name, 'Glitch');
   assert.equal(glitch.skill_name, '404 Error');
+  assert.equal(glitch.rarity, 'Mythic');
   assert.equal(glitch.desc_level, '');
   assert.equal(isVariantActive(glitch, 'Frozen'), true);
 });
 
-test('Discord Safe export uses Out of Time label and existing spirits have real .webp assets', async () => {
+test('Discord Safe export uses Out of Time label and every active spirit variant has a real .webp or .png asset', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { SEASON_ASSET_DIRS, VARIANT_SLUGS } = await import('../data/spiritsData');
@@ -392,20 +403,20 @@ test('Discord Safe export uses Out of Time label and existing spirits have real 
     dash: ['spooky', 'dash'],
     dump: ['dumpster', 'dump'],
   };
-  const pendingAssetIds = new Set(['pepps', 'chiri', 'snow', 'glitch']);
 
   for (const spirit of ALL_SPIRITS_ORDERED) {
-    if (pendingAssetIds.has(spirit.id)) continue;
     const dirs = SEASON_ASSET_DIRS[spirit.season];
     const fileIds = aliasIds[spirit.id] ?? [spirit.id];
     for (const vName of getActiveVariantsForSpirit(spirit)) {
       const slug = VARIANT_SLUGS[vName];
       const found = fileIds.some((fid) =>
         dirs.some((dir) =>
-          fs.existsSync(path.resolve('public/assets', dir, `${fid}_${slug}.webp`)),
+          ['webp', 'png'].some((ext) =>
+            fs.existsSync(path.resolve('public/assets', dir, `${fid}_${slug}.${ext}`)),
+          ),
         ),
       );
-      assert.ok(found, `Missing .webp asset for ${spirit.season} ${spirit.id} (${vName})`);
+      assert.ok(found, `Missing .webp/.png asset for ${spirit.season} ${spirit.id} (${vName})`);
     }
   }
 });

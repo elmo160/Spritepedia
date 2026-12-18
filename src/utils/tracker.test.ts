@@ -359,6 +359,8 @@ test('IS1 #80-#83 new spirits, Frozen variant for all IS1 spirits, and Out of Ti
   assert.equal(pepp.name, 'Pepp');
   assert.equal(pepp.skill_name, 'Spicy Strides');
   assert.equal(pepp.rarity, 'Rare');
+  assert.equal(pepp.variants.Normal.cost, '1,250');
+  assert.equal(pepp.variants.Frozen.cost, '1,500');
   assert.equal(isVariantActive(pepp, 'Normal'), true);
   assert.equal(isVariantActive(pepp, 'Infinite'), true);
   assert.equal(isVariantActive(pepp, 'Frozen'), true);
@@ -368,18 +370,24 @@ test('IS1 #80-#83 new spirits, Frozen variant for all IS1 spirits, and Out of Ti
   assert.equal(chiri.name, 'Chiri');
   assert.equal(chiri.skill_name, 'Cheer Up');
   assert.equal(chiri.rarity, 'Epic');
+  assert.equal(chiri.variants.Normal.cost, '1,500');
+  assert.equal(chiri.variants.Frozen.cost, '1,800');
   assert.equal(isVariantActive(chiri, 'Frozen'), true);
 
   assert.equal(snow.num, '#82');
   assert.equal(snow.name, 'Snowbud');
   assert.equal(snow.skill_name, 'Snowy Surprise');
   assert.equal(snow.rarity, 'Legendary');
+  assert.equal(snow.variants.Normal.cost, '1,750');
+  assert.equal(snow.variants.Frozen.cost, '2,100');
   assert.equal(isVariantActive(snow, 'Frozen'), true);
 
   assert.equal(glitch.num, '#83');
   assert.equal(glitch.name, 'Glitch');
   assert.equal(glitch.skill_name, '404 Error');
   assert.equal(glitch.rarity, 'Mythic');
+  assert.equal(glitch.variants.Normal.cost, '2,000');
+  assert.equal(glitch.variants.Frozen.cost, '2,400');
   assert.equal(glitch.desc_level, '');
   assert.equal(isVariantActive(glitch, 'Frozen'), true);
 });

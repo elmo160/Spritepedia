@@ -166,22 +166,41 @@ test('Discord export omits season in Safe mode, uses inline ``` with 11-line blo
   assert.ok(s4Safe.rawText.includes('HAVE:'));
   assert.ok(s4Safe.rawText.includes('NEED:'));
 
-  // Grid mode on IS1 (14 spirits -> splits cleanly across blocks with inline ``` and max 11 lines per block)
+  // Grid mode on IS1 (14 spirits -> 2 side-by-side columns: 10 left + 4 right = 11 lines in 1 block)
   const is1Grid = generateDiscordText({
     season: 'IS1',
     scope: 'all',
     format: 'grid',
     progress,
   });
-  assert.equal(is1Grid.blocks.length, 2);
+  assert.equal(is1Grid.blocks.length, 1);
   assert.equal(is1Grid.maxLinesPerBlock, DISCORD_GRID_MAX_LINES);
+  assert.equal(is1Grid.exceedsLimit, false);
   assert.ok(is1Grid.rawText.startsWith('```BASE | INFINITE | FROZEN | EVENT\n'));
   assert.ok(is1Grid.rawText.endsWith('|```'));
   assert.equal(is1Grid.rawText.includes('➖'), false);
-  assert.ok(is1Grid.rawText.includes('Nox'));
-  assert.ok(is1Grid.rawText.includes('Pepp'));
+  const is1Lines = is1Grid.rawText.split('\n');
+  assert.equal(is1Lines.length, 11);
+  assert.ok(is1Lines[1].includes('Nox') && is1Lines[1].includes('Pepp'));
+  assert.ok(is1Lines[2].includes('Specks') && is1Lines[2].includes('Chiri'));
+  assert.ok(is1Lines[3].includes('Stitchup') && is1Lines[3].includes('Snowbud'));
+  assert.ok(is1Lines[4].includes('Fixem') && is1Lines[4].includes('Glitch'));
+  assert.ok(is1Lines[10].startsWith('Fin ') && !is1Lines[10].includes('Glitch'));
   assert.ok(is1Grid.rawText.includes('👑'));
   assert.ok(is1Grid.rawText.includes('✅'));
+
+  // Verify CH7S3 (25), CH7S4 (27), and CH7S5 (17) each fit in 1 single 11-line block
+  for (const seasonKey of ['CH7S3', 'CH7S4', 'CH7S5'] as const) {
+    const grid = generateDiscordText({
+      season: seasonKey,
+      scope: 'all',
+      format: 'grid',
+      progress: {},
+    });
+    assert.equal(grid.blocks.length, 1, `${seasonKey} should fit in 1 block`);
+    assert.equal(grid.maxLinesPerBlock, DISCORD_GRID_MAX_LINES);
+    assert.equal(grid.exceedsLimit, false);
+  }
 
   // Custom mode filters precisely to selected per-variant keys
   const customGrid = generateDiscordText({

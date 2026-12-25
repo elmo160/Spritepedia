@@ -197,6 +197,13 @@ function formatDiscordSafe(
   };
 }
 
+export const DISCORD_GRID_MAX_COLS_PER_BLOCK = 3;
+
+interface RenderedGridRow {
+  text: string;
+  cellCount: number;
+}
+
 function formatGridBlocks(
   season: SeasonKey,
   entries: SelectedSpiritVariants[],
@@ -228,12 +235,7 @@ function formatGridBlocks(
     .map((v) => VARIANT_SHORT_HEADERS[v] ?? v.toUpperCase())
     .join(' | ');
 
-  const maxNameLen = Math.max(
-    6,
-    ...entries.map((e) => e.spirit.name.length),
-  );
-
-  const rows = entries.map(({ spirit, variants }) => {
+  const rows: RenderedGridRow[] = entries.map(({ spirit, variants }) => {
     const lastPresentIdx = presentVariants.reduce(
       (lastIdx, vName, idx) => (variants.includes(vName) ? idx : lastIdx),
       -1,
@@ -252,22 +254,73 @@ function formatGridBlocks(
       else cells.push('❌');
     }
 
-    const paddedName = spirit.name.padEnd(maxNameLen, ' ');
-    return `${paddedName} |${cells.join('|')}|`;
+    return {
+      text: `|${cells.join('|')}|`,
+      cellCount: cells.length,
+    };
   });
 
-  const maxRowsPerChunk = DISCORD_GRID_MAX_LINES - 1;
+  const maxRowsPerCol = DISCORD_GRID_MAX_LINES - 1;
+  const maxEntriesPerBlock = maxRowsPerCol * DISCORD_GRID_MAX_COLS_PER_BLOCK;
+  const colGap = '    ';
   const blocks: string[] = [];
+  let maxLinesPerBlock = 1;
 
-  for (let i = 0; i < rows.length; i += maxRowsPerChunk) {
-    const chunkRows = rows.slice(i, i + maxRowsPerChunk);
-    const chunkLines = [`\`\`\`${headerLine}`, ...chunkRows];
+  for (let blockStart = 0; blockStart < entries.length; blockStart += maxEntriesPerBlock) {
+    const blockEnd = Math.min(entries.length, blockStart + maxEntriesPerBlock);
+    const blockEntries = entries.slice(blockStart, blockEnd);
+    const blockRows = rows.slice(blockStart, blockEnd);
+
+    // Split into vertical columns of up to 10 rows each (left column fills first)
+    const columns: {
+      entries: SelectedSpiritVariants[];
+      rows: RenderedGridRow[];
+      maxNameLen: number;
+      maxCellCount: number;
+    }[] = [];
+
+    for (let colStart = 0; colStart < blockEntries.length; colStart += maxRowsPerCol) {
+      const colEntries = blockEntries.slice(colStart, colStart + maxRowsPerCol);
+      const colRows = blockRows.slice(colStart, colStart + maxRowsPerCol);
+      columns.push({
+        entries: colEntries,
+        rows: colRows,
+        maxNameLen: Math.max(4, ...colEntries.map((e) => e.spirit.name.length)),
+        maxCellCount: Math.max(0, ...colRows.map((r) => r.cellCount)),
+      });
+    }
+
+    const rowCount = Math.min(maxRowsPerCol, blockEntries.length);
+    const chunkLines: string[] = [`\`\`\`${headerLine}`];
+
+    for (let r = 0; r < rowCount; r++) {
+      const parts: string[] = [];
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c];
+        if (r >= col.entries.length) break;
+
+        const name = col.entries[r].spirit.name.padEnd(col.maxNameLen, ' ');
+        const cellText = col.rows[r].text;
+        const isLastOnLine =
+          c === columns.length - 1 || r >= columns[c + 1].entries.length;
+
+        if (isLastOnLine) {
+          parts.push(`${name} ${cellText}`);
+        } else {
+          // Each missing "|emoji" slot occupies ~3 monospace columns (1 pipe + 2-wide emoji)
+          const missingPad = '   '.repeat(col.maxCellCount - col.rows[r].cellCount);
+          parts.push(`${name} ${cellText}${missingPad}`);
+        }
+      }
+      chunkLines.push(parts.join(colGap));
+    }
+
     chunkLines[chunkLines.length - 1] = `${chunkLines[chunkLines.length - 1]}\`\`\``;
+    maxLinesPerBlock = Math.max(maxLinesPerBlock, chunkLines.length);
     blocks.push(chunkLines.join('\n'));
   }
 
-  const totalLines = 1 + rows.length;
-  const maxLinesPerBlock = Math.min(DISCORD_GRID_MAX_LINES, totalLines);
+  const totalLines = blocks.reduce((sum, b) => sum + b.split('\n').length, 0);
 
   return {
     blocks,
@@ -275,7 +328,7 @@ function formatGridBlocks(
     totalLines,
     maxLinesPerBlock,
     lineLimit: DISCORD_GRID_MAX_LINES,
-    exceedsLimit: totalLines > DISCORD_GRID_MAX_LINES,
+    exceedsLimit: maxLinesPerBlock > DISCORD_GRID_MAX_LINES,
     spiritCount: entries.length,
   };
 }
